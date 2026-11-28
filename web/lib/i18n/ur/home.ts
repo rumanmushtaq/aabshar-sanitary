@@ -17,6 +17,13 @@ const home: Record<string, string> = {
 
   // Overrides of common.ts so the Urdu page has no Latin letters.
   "Nickel, then chrome or PVD colour, polished by hand.": "پہلے نکل، پھر کروم یا پی وی ڈی رنگ، ہاتھ سے پالش۔",
+  "Lead-free brass": "سیسے سے پاک پیتل",
+  "10-year leak warranty": "10 سال لیکیج وارنٹی",
+  "Made in Gujranwala": "گوجرانوالہ میں تیار",
+  "Triple-layer water tanks": "تین تہوں والی پانی کی ٹینکیاں",
+  "Factory direct prices": "فیکٹری کے براہِ راست ریٹ",
+  "Why Aabshar": "آبشار کیوں",
+  "Explore": "دیکھیں",
 };
 
 export default home;

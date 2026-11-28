@@ -1,0 +1,69 @@
+/* Motion layer (see components/effects.tsx). Everything here is off for prefers-reduced-motion. */
+@media (prefers-reduced-motion:no-preference){
+
+  /* reveal on scroll */
+  .rv{opacity:0;transform:translateY(34px);transition:opacity .9s cubic-bezier(.2,.7,.2,1) var(--rv-d,0ms),transform 1s cubic-bezier(.2,.7,.2,1) var(--rv-d,0ms)}
+  .rv.rv-in{opacity:1;transform:none}
+
+  /* hero headline: words rise out of a mask, one after another */
+  .hero h1 .w{display:inline-block;overflow:hidden;vertical-align:bottom;padding-bottom:.08em;margin-bottom:-.08em}
+  .hero h1 .w > span{display:inline-block;animation:wordup 1.1s cubic-bezier(.2,.7,.2,1) both;animation-delay:calc(.25s + var(--i) * .09s)}
+  @keyframes wordup{from{transform:translateY(105%)}to{transform:none}}
+
+  /* "solid brass." catches the light */
+  .hero h1 em .w > span{background:linear-gradient(100deg,var(--brass) 0%,var(--brass) 38%,#f7dfa8 50%,var(--brass) 62%,var(--brass) 100%);background-size:260% 100%;
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+    animation:wordup 1.1s cubic-bezier(.2,.7,.2,1) both,shine 5.5s ease-in-out infinite;animation-delay:calc(.25s + var(--i) * .09s),calc(1.6s + var(--i) * .12s)}
+  @keyframes shine{0%,55%{background-position:100% 0}85%,100%{background-position:0 0}}
+
+  /* buttons: a sweep of light, arrow nudges forward */
+  .btn.brass,.btn.dark{position:relative;overflow:hidden;isolation:isolate}
+  .btn.brass::after,.btn.dark::after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
+    background:linear-gradient(110deg,transparent 30%,rgba(255,255,255,.38) 50%,transparent 70%);transform:translateX(-120%);transition:transform .8s cubic-bezier(.2,.7,.2,1)}
+  .btn.dark::after{background:linear-gradient(110deg,transparent 30%,rgba(195,147,80,.35) 50%,transparent 70%)}
+  .btn.brass:hover::after,.btn.dark:hover::after{transform:translateX(120%)}
+  .btn > svg:last-child{transition:translate .3s cubic-bezier(.2,.7,.2,1)}
+  .btn:hover > svg:last-child{translate:4px 0}
+  html[dir="rtl"] .btn:hover > svg:last-child{translate:-4px 0}
+
+  /* category tiles: caption lifts, "Explore" appears */
+  .tile h3{transition:transform .5s cubic-bezier(.2,.7,.2,1)}
+  .tile .tile-cta{display:inline-flex;gap:6px;align-items:center;margin-top:8px;font-size:.78rem;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--brass);
+    opacity:0;transform:translateY(8px);transition:opacity .4s,transform .5s cubic-bezier(.2,.7,.2,1)}
+  .tile:hover h3{transform:translateY(-4px)}
+  .tile:hover .tile-cta{opacity:1;transform:none}
+  html[lang="ur"] .tile .tile-cta{text-transform:none;letter-spacing:0}
+
+  /* shop the look: hotspots send out brass rings */
+  .hot::before{content:"";position:absolute;inset:6px;border-radius:50%;border:2px solid var(--brass);opacity:0;animation:ping 2.4s cubic-bezier(0,.6,.4,1) infinite;pointer-events:none}
+  .hot[aria-expanded="true"]::before{animation:none}
+  @keyframes ping{0%{transform:scale(.5);opacity:.9}80%,100%{transform:scale(1.7);opacity:0}}
+
+  /* dark cards: light follows the pointer (pseudo-element, so React's markup is untouched) */
+  .way::before,.tankf::before{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;opacity:0;transition:opacity .4s;mix-blend-mode:screen;
+    background:radial-gradient(420px circle at var(--mx,50%) var(--my,50%),rgba(195,147,80,.22),transparent 60%)}
+  @media (hover:hover){.way:hover::before,.tankf:hover::before{opacity:1}}
+}
+.tankf{position:relative;overflow:hidden;isolation:isolate}
+.tankf > *{position:relative;z-index:1}
+.tile .tile-cta{display:none}
+@media (prefers-reduced-motion:no-preference){.tile .tile-cta{display:inline-flex}}
+
+/* ---------- marquee band of real promises ---------- */
+.mq{overflow:hidden;background:var(--stone);border-bottom:1px solid var(--line);padding-block:clamp(22px,3vw,34px);user-select:none}
+.mq.dark{background:var(--ink);border:0;color:var(--on-ink)}
+.mq-track{display:flex;width:max-content;animation:mq 46s linear infinite}
+.mq:hover .mq-track{animation-play-state:paused}
+.mq-row{display:flex;align-items:center;flex:none}
+.mq-item{font-family:var(--f-display);font-weight:300;font-size:clamp(1.7rem,3.6vw,3.2rem);letter-spacing:-.02em;line-height:1;white-space:nowrap;padding-inline:clamp(18px,2.4vw,34px)}
+.mq-item.b{font-style:italic;color:var(--brass-text)}
+.mq.dark .mq-item.b{color:var(--brass)}
+.mq-item.o{color:transparent;-webkit-text-stroke:1px var(--ink)}
+.mq.dark .mq-item.o{-webkit-text-stroke-color:var(--on-ink)}
+html[lang="ur"] .mq-item.o{color:inherit;-webkit-text-stroke:0}
+.mq-dot{width:10px;height:10px;flex:none;border-radius:50%;background:var(--brass)}
+@keyframes mq{to{transform:translateX(-50%)}}
+html[dir="rtl"] .mq-track{animation-name:mq-rtl}
+@keyframes mq-rtl{to{transform:translateX(50%)}}
+html[lang="ur"] .mq-item{font-family:var(--f-urdu);font-weight:500;font-style:normal;letter-spacing:0;line-height:1.9;font-size:clamp(1.3rem,2.6vw,2.2rem)}
+@media (prefers-reduced-motion:reduce){.mq-track{animation:none}}

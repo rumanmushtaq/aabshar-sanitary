@@ -6,6 +6,7 @@ import { Hero } from "@/components/home/hero";
 import { Best, Factory, Plastic, Sets, ShopMosaic, Story, Usp, Ways } from "@/components/home/sections";
 import { ShopTheLook } from "@/components/home/shop-the-look";
 import { DealerFinder } from "@/components/home/dealer-finder";
+import { Marquee } from "@/components/home/marquee";
 import { getShops } from "@/lib/store";
 
 export async function generateMetadata({ params }: PageProps<"/[lang]">): Promise<Metadata> {
@@ -23,12 +24,14 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
     <div className="view" id="v-home">
       <Hero />
       <Usp lang={lang} />
+      <Marquee lang={lang} />
       <ShopMosaic lang={lang} />
       <Best lang={lang} />
       <Plastic lang={lang} />
       <Story lang={lang} />
       <Ways lang={lang} />
       <Sets lang={lang} />
+      <Marquee lang={lang} dark />
       <Factory lang={lang} />
       <ShopTheLook />
       <DealerFinder shops={shops} />

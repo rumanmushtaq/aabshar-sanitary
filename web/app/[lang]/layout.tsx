@@ -4,9 +4,11 @@ import { Fraunces, JetBrains_Mono, Manrope, Noto_Nastaliq_Urdu } from "next/font
 import { LANGS, LOCALES, hasLang } from "@/lib/i18n/config";
 import { getT } from "@/lib/i18n";
 import { Providers } from "@/components/providers";
+import { Effects } from "@/components/effects";
 import { getCatalog, getShipRates } from "@/lib/store";
 import { Footer, Header, Overlays } from "@/components/chrome";
 import "../globals.css";
+import "../effects.css";
 
 const fraunces = Fraunces({ subsets: ["latin"], style: ["normal", "italic"], axes: ["opsz"], variable: "--font-fraunces" });
 const manrope = Manrope({ subsets: ["latin"], variable: "--font-manrope" });
@@ -43,6 +45,7 @@ export default async function LangLayout({ children, params }: LayoutProps<"/[la
           <main id="top">{children}</main>
           <Footer />
           <Overlays />
+          <Effects />
         </Providers>
       </body>
     </html>

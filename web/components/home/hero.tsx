@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { Fragment, useEffect, useState, useSyncExternalStore } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useI18n, useShop } from "@/components/providers";
@@ -64,7 +64,7 @@ export function Hero() {
         <div className="copy">
           <span className="eyebrow" style={{ color: "var(--brass)" }}>{t("Taps · Showers · Tanks · Pipes · Made in Gujranwala")}</span>
           <h1 className="display">
-            {t("Water, shaped in")} <em>{t("solid brass.")}</em>
+            {words(t("Water, shaped in"), 0)} <em>{words(t("solid brass."), t("Water, shaped in").split(" ").length)}</em>
           </h1>
           <p className="lede">{t("Bathroom fittings and plastic ware from our own factory. Buy one for your home, or buy by the carton for your shop.")}</p>
           <div className="ctas">
@@ -80,9 +80,9 @@ export function Hero() {
         </div>
         <div className="foot">
           <div className="facts">
-            <div><b>{t("10 yr")}</b><span>{t("leak warranty")}</span></div>
-            <div><b>4</b><span>{t("finishes per design")}</span></div>
-            <div><b>320+</b><span>{t("dealers in 38 cities")}</span></div>
+            <div><b><Count text={t("10 yr")} /></b><span>{t("leak warranty")}</span></div>
+            <div><b><Count text="4" /></b><span>{t("finishes per design")}</span></div>
+            <div><b><Count text="320+" /></b><span>{t("dealers in 38 cities")}</span></div>
           </div>
           <div className="sctl">
             <span className="scap" id="scap">{t("Pictured · " + SLIDES[i].cap)}</span>
@@ -113,4 +113,35 @@ export function Hero() {
       </div>
     </header>
   );
+}
+
+/** Each word in its own mask so the headline can rise in word by word (see app/effects.css). */
+function words(text: string, from: number) {
+  const list = text.split(" ");
+  return list.map((w, k) => (
+    <Fragment key={k}>
+      <span className="w"><span style={{ "--i": from + k } as React.CSSProperties}>{w}</span></span>
+      {k < list.length - 1 ? " " : null}
+    </Fragment>
+  ));
+}
+
+/** Runs the first number in the text up from zero after the page loads. Server HTML shows the final value. */
+function Count({ text }: { text: string }) {
+  const m = text.match(/\d[\d,]*/);
+  const end = m ? Number(m[0].replace(/,/g, "")) : 0;
+  const [v, setV] = useState(end);
+  useEffect(() => {
+    if (!m || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    let raf = 0;
+    const t0 = performance.now() + 600;
+    const tick = (now: number) => {
+      const k = Math.max(0, Math.min(1, (now - t0) / 1400));
+      setV(Math.round(end * (1 - Math.pow(1 - k, 3))));
+      if (k < 1) raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [end]); // eslint-disable-line react-hooks/exhaustive-deps
+  return <>{m ? text.replace(m[0], v.toLocaleString("en-PK")) : text}</>;
 }

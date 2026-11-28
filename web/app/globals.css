@@ -532,8 +532,6 @@ footer{background:var(--ink);color:var(--on-ink-2);overflow:hidden}
 
 @supports (animation-timeline: view()){
   @media (prefers-reduced-motion:no-preference){
-    .rise{animation:rise linear both;animation-timeline:view();animation-range:entry 0% entry 70%}
-    @keyframes rise{from{transform:translateY(56px)}to{transform:none}}
     .drift{animation:drift linear both;animation-timeline:view();animation-range:cover}
     @keyframes drift{from{transform:scale(1.14) translateY(-4%)}to{transform:scale(1.14) translateY(4%)}}
   }

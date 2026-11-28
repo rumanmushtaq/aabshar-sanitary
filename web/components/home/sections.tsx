@@ -70,6 +70,7 @@ export function ShopMosaic({ lang }: L) {
                 <span className="go"><ArrowIcon /></span>
                 <span className="n">{/[A-Za-z]/.test(x.n) ? t(x.n) : x.n}</span>
                 <h3>{t(x.name)}</h3>
+                <span className="tile-cta">{t("Explore")} <ArrowIcon width={14} height={14} /></span>
               </>
             );
             const cls = "rise tile" + (x.cls ? " " + x.cls : "");
