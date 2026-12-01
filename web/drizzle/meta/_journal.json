@@ -43,6 +43,13 @@
       "when": 1796117146260,
       "tag": "0005_departments_categories",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796120899779,
+      "tag": "0006_orders_desk_purchases_expenses",
+      "breakpoints": true
     }
   ]
 }

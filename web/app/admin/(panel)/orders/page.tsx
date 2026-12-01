@@ -17,7 +17,9 @@ export default async function OrdersPage({ searchParams }: Props) {
   const res = await listOrders({ ...f, page });
   return (
     <>
-      <PageHead title="Orders" sub={`${num(res.total)} matching`} />
+      <PageHead title="Orders" sub={`${num(res.total)} matching`}>
+        <Link className="b pri" href="/admin/desk">New order</Link>
+      </PageHead>
       <FilterBar
         key={JSON.stringify(f)}
         values={f}

@@ -22,7 +22,7 @@ export default async function EditProductPage({ params }: { params: Promise<{ id
   if (!p) notFound();
   const values: ProductInput = {
     id: p.id, name: p.name, nameUr: p.nameUr ?? "", cat: p.cat, sub: p.sub ?? "", subUr: p.subUr ?? "",
-    price: p.price, was: p.was, carton: p.carton, slabs: [p.slabs[0] ?? p.price, p.slabs[1] ?? p.price, p.slabs[2] ?? p.price],
+    price: p.price, cost: p.cost, was: p.was, carton: p.carton, slabs: [p.slabs[0] ?? p.price, p.slabs[1] ?? p.price, p.slabs[2] ?? p.price],
     flag: p.flag ?? "", sale: p.sale, fins: p.fins as ProductInput["fins"], specs: p.specs.join("\n"), specsUr: (p.specsUr ?? []).join("\n"),
     pt: (p.pt ?? "") as ProductInput["pt"], pack: (p.pack ?? "") as ProductInput["pack"], wty: p.wty ?? "", tags: p.tags ?? "",
     img: p.img ?? "", alt: p.alt ?? "", cimg: p.cimg ?? "", pos: p.pos ?? "", crop: p.crop ?? "",

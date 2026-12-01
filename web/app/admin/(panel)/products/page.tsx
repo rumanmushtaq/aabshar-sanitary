@@ -35,7 +35,7 @@ export default async function ProductsPage({ searchParams }: Props) {
         <div className="tw">
           <table className="t">
             <thead>
-              <tr><th></th><th>Product</th><th>Category</th><th className="num">Price</th><th className="num">Stock</th><th>Adjust stock</th><th>Shop</th></tr>
+              <tr><th></th><th>Product</th><th>Category</th><th className="num">Price</th><th className="num">Cost</th><th className="num">Stock</th><th>Adjust stock</th><th>Shop</th></tr>
             </thead>
             <tbody>
               {rows.map((p) => {
@@ -48,6 +48,7 @@ export default async function ProductsPage({ searchParams }: Props) {
                     <td><Link className="rowlink" href={`/admin/products/${encodeURIComponent(p.id)}`}>{p.name}</Link><div className="small muted mono">{p.id}</div></td>
                     <td>{p.cat}</td>
                     <td className="num">{rs(p.price)}</td>
+                    <td className="num">{p.cost ? <>{rs(p.cost)}<div className="small muted">{Math.round(((p.price - p.cost) / p.price) * 100)}% margin</div></> : <span className="muted">–</span>}</td>
                     <td className="num" style={low ? { color: p.stock === 0 ? "var(--bad)" : "var(--warn)", fontWeight: 600 } : undefined}>
                       {pcs(p.stock, p.carton)}
                       <div className="small muted">{p.carton} / carton</div>
@@ -65,7 +66,7 @@ export default async function ProductsPage({ searchParams }: Props) {
                   </tr>
                 );
               })}
-              {!rows.length && <tr><td colSpan={7} className="empty">No products match.</td></tr>}
+              {!rows.length && <tr><td colSpan={8} className="empty">No products match.</td></tr>}
             </tbody>
           </table>
         </div>

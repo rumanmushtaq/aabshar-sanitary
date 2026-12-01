@@ -73,6 +73,7 @@ export const productSchema = z
     sub: text(200, "Subtitle"),
     subUr: text(260, "Urdu subtitle"),
     price: int(1, MAX_RS, "Price"),
+    cost: int(0, MAX_RS, "Purchase price"),
     was: int(0, MAX_RS, "Old price"),
     carton: int(1, 10_000, "Pieces per carton"),
     slabs: z.tuple([int(1, MAX_RS, "Slab 1"), int(1, MAX_RS, "Slab 2"), int(1, MAX_RS, "Slab 3")]),
@@ -194,3 +195,104 @@ export const promoSchema = z.object({
   expires: z.union([z.literal(""), isoDay]),
 });
 export type PromoInput = z.input<typeof promoSchema>;
+
+/* ---------- order desk (admin and mobile app) ---------- */
+
+export const DESK_PAY = ["cash", "bank", "jazz", "easy", "credit", "cod"] as const;
+export const DESK_PAY_LABEL: Record<(typeof DESK_PAY)[number], string> = {
+  cash: "Cash", bank: "Bank transfer", jazz: "JazzCash", easy: "Easypaisa", credit: "Credit (khata)", cod: "Cash on delivery",
+};
+
+export const deskLineSchema = z.object({
+  id: z.string().trim().toUpperCase().regex(SKU_RE, "Bad SKU"),
+  fin: z.string().max(20),
+  qty: int(1, 1_000_000, "Quantity"),
+  /** Price per piece. Left out (API), the dealer slab or retail price is used. */
+  price: int(0, MAX_RS, "Price").optional(),
+});
+
+export const deskOrderSchema = z
+  .object({
+    customer: z.enum(["dealer", "walkin"]),
+    dealerId: z.number().int().min(0),
+    name: text(100, "Customer name"),
+    phone: text(20, "Phone"),
+    city: text(60, "City"),
+    addr: text(200, "Address"),
+    lines: z.array(deskLineSchema).min(1, "Add at least one item").max(200, "200 items at most"),
+    discount: int(0, MAX_RS, "Discount"),
+    fee: int(0, MAX_RS, "Delivery fee"),
+    pay: z.enum(DESK_PAY),
+    paid: int(0, MAX_RS, "Paid now"),
+    status: z.enum(["confirmed", "delivered"]),
+    /** Sell even when stock is short; stock then stops at 0. */
+    allowShort: z.boolean(),
+    note: text(300, "Note"),
+  })
+  .refine((v) => v.customer !== "dealer" || v.dealerId > 0, { path: ["dealerId"], message: "Pick a dealer shop" })
+  .refine((v) => v.customer === "dealer" || v.pay !== "credit", { path: ["pay"], message: "Credit is only for dealer shops" });
+export type DeskOrderInput = z.input<typeof deskOrderSchema>;
+
+/* ---------- suppliers, purchases, expenses ---------- */
+
+export const SPEND_METHODS = ["cash", "bank", "jazz", "easy", "cheque"] as const;
+export const SPEND_LABEL: Record<(typeof SPEND_METHODS)[number], string> = {
+  cash: "Cash", bank: "Bank transfer", jazz: "JazzCash", easy: "Easypaisa", cheque: "Cheque",
+};
+
+export const supplierSchema = z.object({
+  id: z.number().int().min(0), // 0 when adding
+  name: req(100, "Supplier name"),
+  phone: text(30, "Phone"),
+  city: text(60, "City"),
+  note: text(200, "Note"),
+  active: z.boolean(),
+});
+export type SupplierInput = z.input<typeof supplierSchema>;
+
+export const supplierPaymentSchema = z.object({
+  supplierId: idSchema,
+  day: isoDay,
+  amount: int(1, MAX_RS, "Amount"),
+  method: z.enum(SPEND_METHODS),
+  note: text(120, "Note"),
+});
+export type SupplierPaymentInput = z.input<typeof supplierPaymentSchema>;
+
+export const purchaseSchema = z
+  .object({
+    supplierId: z.number().int().min(0), // 0 = one-off seller, named below
+    supplierName: text(100, "Seller name"),
+    day: isoDay,
+    lines: z.array(z.object({
+      id: z.string().trim().toUpperCase().regex(SKU_RE, "Bad SKU"),
+      qty: int(1, 1_000_000, "Quantity"),
+      cost: int(0, MAX_RS, "Cost"),
+    })).min(1, "Add at least one item").max(300, "300 items at most"),
+    paid: int(0, MAX_RS, "Paid now"),
+    method: z.enum(SPEND_METHODS),
+    /** Move each product's purchase price to the average of old stock and this buy. */
+    updateCost: z.boolean(),
+    note: text(300, "Note"),
+  })
+  .refine((v) => v.supplierId > 0 || v.supplierName.length > 0, { path: ["supplierId"], message: "Pick a supplier or type the seller's name" });
+export type PurchaseInput = z.input<typeof purchaseSchema>;
+
+export const EXPENSE_CATS = [
+  "Rent", "Salaries & wages", "Electricity & gas", "Transport & fuel", "Packing material", "Repairs & maintenance",
+  "Marketing", "Bank & mobile charges", "Tea & food", "Taxes & fees", "Other",
+] as const;
+
+export const expenseSchema = z.object({
+  day: isoDay,
+  category: z.enum(EXPENSE_CATS, { error: "Pick a category" }),
+  amount: int(1, MAX_RS, "Amount"),
+  method: z.enum(SPEND_METHODS),
+  note: text(200, "Note"),
+});
+export type ExpenseInput = z.input<typeof expenseSchema>;
+
+/** Report range, both days included. */
+export const rangeSchema = z
+  .object({ from: isoDay, to: isoDay })
+  .refine((v) => v.from <= v.to, { path: ["to"], message: "End date is before the start date" });

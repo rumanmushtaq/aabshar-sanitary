@@ -132,7 +132,7 @@ export async function listProducts(f: ProductFilter) {
   if (f.stock === "out") where.push(lt(products.stock, 1));
   return db
     .select({
-      id: products.id, name: products.name, cat: products.cat, img: products.img, cimg: products.cimg, price: products.price,
+      id: products.id, name: products.name, cat: products.cat, img: products.img, cimg: products.cimg, price: products.price, cost: products.cost,
       carton: products.carton, stock: products.stock, active: products.active, dealerOnly: products.dealerOnly, sort: products.sort,
     })
     .from(products)

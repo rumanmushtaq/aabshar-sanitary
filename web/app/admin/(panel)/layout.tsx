@@ -10,12 +10,18 @@ export default async function PanelLayout({ children }: { children: React.ReactN
   const admin = me.role === "admin";
   const items: ([string, string] | "sep")[] = [
     ["/admin", "Dashboard"],
+    ["/admin/desk", "Order desk"],
     ["/admin/orders", "Orders"],
     ["/admin/products", "Products"],
     ["/admin/categories", "Categories"],
     ["/admin/dealers", "Dealers"],
-    ["/admin/subscribers", "Subscribers"],
     "sep",
+    ["/admin/purchases", "Purchases"],
+    ["/admin/suppliers", "Suppliers"],
+    ["/admin/expenses", "Expenses"],
+    ...(admin ? ([["/admin/reports", "Profit & loss"]] as [string, string][]) : []),
+    "sep",
+    ["/admin/subscribers", "Subscribers"],
     ...(admin ? ([["/admin/settings", "Settings"], ["/admin/staff", "Staff users"]] as [string, string][]) : []),
     ["/admin/account", "My account"],
   ];

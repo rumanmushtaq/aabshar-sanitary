@@ -32,9 +32,10 @@ export const PAY_LABEL: Record<string, string> = {
   easy: "Easypaisa",
   bank: "Bank transfer",
   credit: "Dealer credit",
+  cash: "Cash",
 };
 
-export const SPEED_LABEL: Record<string, string> = { std: "Standard", exp: "Express", truck: "Truck" };
+export const SPEED_LABEL: Record<string, string> = { std: "Standard", exp: "Express", truck: "Truck", desk: "Order desk" };
 
 /** Pieces shown with cartons, e.g. "240 pcs · 24 ctn". */
 export function pcs(stock: number, carton: number): string {

@@ -15,7 +15,7 @@ import Link from "next/link";
 import type { Dept } from "@/lib/taxonomy";
 
 const EMPTY: ProductInput = {
-  id: "", name: "", nameUr: "", cat: "", sub: "", subUr: "", price: 0, was: 0, carton: 1, slabs: [0, 0, 0],
+  id: "", name: "", nameUr: "", cat: "", sub: "", subUr: "", price: 0, cost: 0, was: 0, carton: 1, slabs: [0, 0, 0],
   flag: "", sale: false, fins: [], specs: "", specsUr: "", pt: "", pack: "", wty: "", tags: "",
   img: "", alt: "", cimg: "", pos: "", crop: "", stock: 0, active: true, dealerOnly: false, sort: 0,
 };
@@ -31,6 +31,9 @@ export function ProductForm({ mode, values, depts, images, cat = "" }: { mode: "
     defaultValues: values ?? { ...EMPTY, cat },
   });
   const [img, alt, cimg, crop] = useWatch({ control, name: ["img", "alt", "cimg", "crop"] });
+  const [price, cost, slabs] = useWatch({ control, name: ["price", "cost", "slabs"] });
+  // Margin on the sale price, e.g. cost 700, price 1,000 -> 30%.
+  const margin = (sell: number) => (sell > 0 && cost > 0 ? Math.round(((sell - cost) / sell) * 100) + "%" : "–");
 
   const submit = handleSubmit(
     async (v) => {
@@ -168,6 +171,13 @@ export function ProductForm({ mode, values, depts, images, cat = "" }: { mode: "
                 <Field label="Home price / pc" error={e.price?.message}><input className="in" type="number" inputMode="numeric" {...register("price", NUM)} /></Field>
                 <Field label="Old price" hint="0 = none" error={e.was?.message}><input className="in" type="number" inputMode="numeric" {...register("was", NUM)} /></Field>
               </div>
+              <Field
+                label="Purchase price / pc"
+                hint={cost > 0 ? `Margin: home ${margin(price)} · dealer 1–4 ${margin(slabs?.[0])} · 20+ ${margin(slabs?.[2])}` : "What one piece costs you. Never shown in the shop. Purchases update it."}
+                error={e.cost?.message}
+              >
+                <input className="in" type="number" inputMode="numeric" {...register("cost", NUM)} />
+              </Field>
               <label className="chk"><input type="checkbox" {...register("sale")} />On sale</label>
               <div className="lbl">Dealer price per piece</div>
               <div className="fg g3">

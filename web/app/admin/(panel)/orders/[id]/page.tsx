@@ -17,6 +17,7 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
   if (!data) notFound();
   const { order: o, items, events, dealer } = data;
   const pieces = items.reduce((s, i) => s + i.qty, 0);
+  const cost = items.reduce((a, i) => a + i.qty * i.unitCost, 0);
   return (
     <>
       <PageHead
@@ -49,6 +50,7 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
                   {o.discount > 0 && <tr><td colSpan={4} className="num muted" style={{ fontWeight: 500 }}>Discount{o.promo ? ` (${o.promo})` : ""}</td><td className="num">− {rs(o.discount)}</td></tr>}
                   <tr><td colSpan={4} className="num muted" style={{ fontWeight: 500 }}>Delivery ({SPEED_LABEL[o.speed] ?? o.speed})</td><td className="num">{o.fee ? rs(o.fee) : "Free"}</td></tr>
                   <tr><td colSpan={4} className="num">Total</td><td className="num">{rs(o.total)}</td></tr>
+                  {cost > 0 && <tr><td colSpan={4} className="num muted" style={{ fontWeight: 500 }}>Profit (items − discount − purchase price {rs(cost)})</td><td className="num">{rs(o.subtotal - o.discount - cost)}</td></tr>}
                 </tfoot>
               </table>
             </div>
@@ -70,7 +72,7 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
         <div className="stack">
           <section className="card">
             <h2 className="h">Change status</h2>
-            <OrderStatusForm id={o.id} current={o.status} dealerCredit={o.kind === "dealer" && o.pay === "credit"} />
+            <OrderStatusForm id={o.id} current={o.status} dealerCredit={o.kind === "dealer" && (o.pay === "credit" || o.source === "desk")} />
           </section>
           <section className="card">
             <h2 className="h">Customer</h2>
@@ -97,6 +99,9 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
             <dl className="facts">
               <dt>Method</dt><dd>{PAY_LABEL[o.pay] ?? o.pay}</dd>
               <dt>Total</dt><dd>{rs(o.total)}</dd>
+              {o.source === "desk" && <><dt>Paid at order</dt><dd>{rs(o.paid)}{o.paid < o.total ? ` · ${rs(o.total - o.paid)} due` : ""}</dd></>}
+              <dt>Placed from</dt><dd>{o.source === "desk" ? "Order desk" : o.source === "dealer" ? "Dealer portal" : "Website"}</dd>
+              {o.note && <><dt>Note</dt><dd>{o.note}</dd></>}
               {o.promo && <><dt>Promo</dt><dd className="mono">{o.promo}</dd></>}
             </dl>
           </section>

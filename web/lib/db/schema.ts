@@ -20,7 +20,7 @@ const bytea = customType<{ data: Buffer; driverData: Buffer }>({ dataType: () =>
 
 export const orderStatus = pgEnum("order_status", ["confirmed", "packed", "shipped", "delivered", "cancelled"]);
 export const orderKind = pgEnum("order_kind", ["retail", "dealer"]);
-export const payMethod = pgEnum("pay_method", ["cod", "jazz", "easy", "bank", "credit"]);
+export const payMethod = pgEnum("pay_method", ["cod", "jazz", "easy", "bank", "credit", "cash"]);
 export const userRole = pgEnum("user_role", ["admin", "staff"]);
 
 export const products = pgTable("products", {
@@ -35,6 +35,8 @@ export const products = pgTable("products", {
   crop: text("crop"),
   cimg: text("cimg"),
   price: integer("price").notNull(),
+  /** Purchase price per piece (average of what stock cost). Admin only, never sent to the shop. */
+  cost: integer("cost").notNull().default(0),
   was: integer("was").notNull().default(0),
   carton: integer("carton").notNull().default(1),
   slabs: integer("slabs").array().notNull(), // dealer price per piece: 1–4, 5–19, 20+ cartons
@@ -158,6 +160,11 @@ export const orders = pgTable("orders", {
   fee: integer("fee").notNull().default(0),
   total: integer("total").notNull(),
   cartons: integer("cartons").notNull().default(0),
+  /** Where it was placed: web (shop checkout), dealer (portal), desk (admin / mobile app). */
+  source: text("source").notNull().default("web"),
+  /** Paid when the order was placed (desk orders). Web orders keep 0. */
+  paid: integer("paid").notNull().default(0),
+  note: text("note"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 }, (t) => [uniqueIndex("orders_no_idx").on(t.no), index("orders_created_idx").on(t.createdAt), index("orders_dealer_idx").on(t.dealerId)]);
 
@@ -169,6 +176,8 @@ export const orderItems = pgTable("order_items", {
   fin: text("fin").notNull().default(""),
   qty: integer("qty").notNull(),
   unitPrice: integer("unit_price").notNull(),
+  /** Purchase price per piece when sold, for profit. */
+  unitCost: integer("unit_cost").notNull().default(0),
   lineTotal: integer("line_total").notNull(),
 }, (t) => [index("order_items_order_idx").on(t.orderId)]);
 
@@ -214,8 +223,74 @@ export const sessions = pgTable("sessions", {
   userId: integer("user_id").references(() => users.id, { onDelete: "cascade" }),
   dealerId: integer("dealer_id").references(() => dealers.id, { onDelete: "cascade" }),
   expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  /** "web" for the cookie sessions, "api" for bearer tokens (mobile app). */
+  kind: text("kind").notNull().default("web"),
+  device: text("device"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
+
+/* ---------- purchases, suppliers, expenses ---------- */
+
+/** People and factories stock is bought from. */
+export const suppliers = pgTable("suppliers", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull(),
+  phone: text("phone").notNull().default(""),
+  city: text("city").notNull().default(""),
+  note: text("note"),
+  active: boolean("active").notNull().default(true),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/** Supplier khata: debit = bought on account, credit = paid. Balance = what we still owe. */
+export const supplierLedger = pgTable("supplier_ledger", {
+  id: serial("id").primaryKey(),
+  supplierId: integer("supplier_id").notNull().references(() => suppliers.id),
+  day: date("day").notNull(),
+  ref: text("ref").notNull(),
+  detail: text("detail").notNull(),
+  debit: integer("debit").notNull().default(0),
+  credit: integer("credit").notNull().default(0),
+  by: text("by"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [index("supplier_ledger_idx").on(t.supplierId, t.day)]);
+
+/** Stock bought in. Saving one adds the pieces to stock and updates each product's average cost. */
+export const purchases = pgTable("purchases", {
+  id: serial("id").primaryKey(),
+  no: text("no").notNull(), // PU-000123
+  supplierId: integer("supplier_id").references(() => suppliers.id),
+  supplierName: text("supplier_name").notNull(), // snapshot, or a one-off seller
+  day: date("day").notNull(),
+  total: integer("total").notNull(),
+  paid: integer("paid").notNull().default(0),
+  method: text("method").notNull().default("cash"),
+  note: text("note"),
+  by: text("by"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [uniqueIndex("purchases_no_idx").on(t.no), index("purchases_day_idx").on(t.day)]);
+
+export const purchaseItems = pgTable("purchase_items", {
+  id: serial("id").primaryKey(),
+  purchaseId: integer("purchase_id").notNull().references(() => purchases.id, { onDelete: "cascade" }),
+  sku: text("sku").notNull(),
+  name: text("name").notNull(),
+  qty: integer("qty").notNull(),
+  unitCost: integer("unit_cost").notNull(),
+  lineTotal: integer("line_total").notNull(),
+}, (t) => [index("purchase_items_purchase_idx").on(t.purchaseId)]);
+
+/** Running costs: rent, salaries, bills, transport. Stock bought goes in purchases, not here. */
+export const expenses = pgTable("expenses", {
+  id: serial("id").primaryKey(),
+  day: date("day").notNull(),
+  category: text("category").notNull(),
+  amount: integer("amount").notNull(),
+  method: text("method").notNull().default("cash"),
+  note: text("note"),
+  by: text("by"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [index("expenses_day_idx").on(t.day)]);
 
 export type ProductRow = typeof products.$inferSelect;
 export type OrderRow = typeof orders.$inferSelect;

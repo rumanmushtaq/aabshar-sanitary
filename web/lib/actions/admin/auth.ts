@@ -4,42 +4,16 @@ import { redirect } from "next/navigation";
 import { eq } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 import { endAdminSession, hashSecret, startAdminSession, verifySecret } from "@/lib/auth";
+import { BAD_LOGIN, checkStaffLogin } from "@/lib/login";
 import { loginSchema, passwordSchema, type ActionResult } from "./schemas";
 import { firstIssue, staffOrError } from "./guard";
 
-const BAD_LOGIN: ActionResult = { ok: false, error: "Email or password is wrong, or the account is not active." };
-// Used when the email is unknown, so a wrong email takes as long as a wrong password.
-let dummyHash: Promise<string> | null = null;
-
-// 8 wrong tries per email in 15 minutes locks that email. In memory: resets on restart, per server instance.
-const WINDOW_MS = 15 * 60_000;
-const MAX_TRIES = 8;
-const tries = new Map<string, { n: number; since: number }>();
-function isLocked(email: string) {
-  const t = tries.get(email);
-  if (t && Date.now() - t.since > WINDOW_MS) tries.delete(email);
-  return (tries.get(email)?.n ?? 0) >= MAX_TRIES;
-}
-function fail(email: string): ActionResult {
-  const t = tries.get(email) ?? { n: 0, since: Date.now() };
-  tries.set(email, { ...t, n: t.n + 1 });
-  return BAD_LOGIN;
-}
-
 export async function adminLogin(input: unknown): Promise<ActionResult> {
   const parsed = loginSchema.safeParse(input);
-  if (!parsed.success) return BAD_LOGIN;
-  const { email, password } = parsed.data;
-  if (isLocked(email)) return { ok: false, error: "Too many tries. Wait 15 minutes and try again." };
-  const [u] = await db.select().from(schema.users).where(eq(schema.users.email, email)).limit(1);
-  if (!u || !u.active) {
-    dummyHash ??= hashSecret("not-a-real-password");
-    await verifySecret(password, await dummyHash);
-    return fail(email);
-  }
-  if (!(await verifySecret(password, u.passwordHash))) return fail(email);
-  tries.delete(email);
-  await startAdminSession(u.id);
+  if (!parsed.success) return { ok: false, error: BAD_LOGIN };
+  const r = await checkStaffLogin(parsed.data.email, parsed.data.password);
+  if (!r.ok) return r;
+  await startAdminSession(r.user.id);
   redirect("/admin");
 }
 

@@ -32,7 +32,7 @@ export async function saveProduct(mode: "create" | "edit", input: unknown): Prom
   const specsUr = lines(v.specsUr);
   const row = {
     name: v.name, nameUr: orNull(v.nameUr), cat: v.cat, sub: orNull(v.sub), subUr: orNull(v.subUr),
-    price: v.price, was: v.was, carton: v.carton, slabs: [...v.slabs], flag: orNull(v.flag), sale: v.sale,
+    price: v.price, cost: v.cost, was: v.was, carton: v.carton, slabs: [...v.slabs], flag: orNull(v.flag), sale: v.sale,
     fins: [...new Set(v.fins)], specs: lines(v.specs), specsUr: specsUr.length ? specsUr : null,
     pt: orNull(v.pt), pack: orNull(v.pack), wty: orNull(v.wty), tags: orNull(v.tags),
     img: orNull(v.img), alt: orNull(v.alt), cimg: orNull(v.cimg), pos: orNull(v.pos), crop: orNull(v.crop),

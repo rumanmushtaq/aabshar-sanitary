@@ -19,7 +19,7 @@ import {
 } from "./checkout-schema";
 
 type Failure = Extract<PlaceResult, { ok: false }>;
-type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
+export type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
 /** Thrown inside the transaction to roll it back and return a failure to the shopper. */
 class Refused extends Error {
@@ -40,8 +40,21 @@ const isUniqueClash = (e: unknown) => {
   return err?.code === "23505" || err?.cause?.code === "23505";
 };
 
+/** Inserts an order under a free random number ("AB-" + 6 digits); a clash rolls back to a savepoint and tries again. */
+export async function insertOrder(tx: Tx, values: Omit<typeof schema.orders.$inferInsert, "no">) {
+  for (let i = 0; i < 10; i++) {
+    const no = "AB-" + String(randomInt(0, 1_000_000)).padStart(6, "0");
+    try {
+      return (await tx.transaction(async (sp) => sp.insert(schema.orders).values({ ...values, no }).returning({ id: schema.orders.id, no: schema.orders.no })))[0];
+    } catch (e) {
+      if (!isUniqueClash(e)) throw e;
+    }
+  }
+  throw new Error("Could not pick a free order number");
+}
+
 /** Khata balance (debits minus credits) of a dealer. */
-async function ledgerBalance(q: Tx | typeof db, dealerId: number): Promise<number> {
+export async function ledgerBalance(q: Tx | typeof db, dealerId: number): Promise<number> {
   const [r] = await q
     .select({ bal: sql<string>`coalesce(sum(${schema.ledger.debit}) - sum(${schema.ledger.credit}), 0)::bigint` })
     .from(schema.ledger)
@@ -93,6 +106,7 @@ export async function placeOrder(input: OrderInput, dealer: DealerRow | null): P
       const by: ById = {};
       // Dealer-only products can only be ordered with a dealer session.
       for (const r of rows) if (r.active && (!r.dealerOnly || dealer)) by[r.id] = toProduct(r);
+      const costOf = Object.fromEntries(rows.map((r) => [r.id, r.cost]));
 
       const lines: CartLine[] = [];
       const want = new Map<string, number>();
@@ -150,19 +164,9 @@ export async function placeOrder(input: OrderInput, dealer: DealerRow | null): P
         fee: q.fee,
         total: q.total,
         cartons: dealer ? lines.reduce((a, l) => a + l.qty / by[l.id].carton, 0) : 0,
+        source: dealer ? "dealer" : "web",
       } satisfies Omit<typeof schema.orders.$inferInsert, "no">;
-
-      // "AB-" + 6 random digits; a clash rolls back to the savepoint and tries another number.
-      let order: { id: number; no: string } | undefined;
-      for (let i = 0; i < 10 && !order; i++) {
-        const no = "AB-" + String(randomInt(0, 1_000_000)).padStart(6, "0");
-        try {
-          order = await tx.transaction(async (sp) => (await sp.insert(schema.orders).values({ ...values, no }).returning({ id: schema.orders.id, no: schema.orders.no }))[0]);
-        } catch (e) {
-          if (!isUniqueClash(e)) throw e;
-        }
-      }
-      if (!order) throw new Error("Could not pick a free order number");
+      const order = await insertOrder(tx, values);
 
       await tx.insert(schema.orderItems).values(q.lines.map((l) => ({
         orderId: order.id,
@@ -171,6 +175,7 @@ export async function placeOrder(input: OrderInput, dealer: DealerRow | null): P
         fin: l.fin,
         qty: l.qty,
         unitPrice: l.unit,
+        unitCost: costOf[l.id] ?? 0,
         lineTotal: l.total,
       })));
       await tx.insert(schema.orderEvents).values({ orderId: order.id, status: "confirmed", by: dealer ? "dealer" : "web" });
