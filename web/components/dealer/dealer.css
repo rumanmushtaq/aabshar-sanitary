@@ -1,0 +1,6 @@
+/* Dealer portal additions on top of the v7 stylesheet. */
+/* New from the factory: newest products in the dealer portal */
+.dnew{margin:8px 0 28px;display:grid;gap:20px}
+.dnew-head{display:flex;justify-content:space-between;align-items:end;gap:16px;flex-wrap:wrap}
+.dnew-head h2{font-size:clamp(1.7rem,3vw,2.4rem);margin:6px 0 0}
+@media (min-width:1600px){.dnew-rail{grid-template-columns:repeat(4,minmax(0,1fr))}}

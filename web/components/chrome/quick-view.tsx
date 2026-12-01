@@ -92,7 +92,7 @@ export function QuickView({ id, onClose, onLeave }: { id: string; onClose: () =>
           {txt.specs.map((s) => <li key={s}>{s}</li>)}
         </ul>
         <div className="qvlinks">
-          <Link className="link" href={href("/p/" + p.id)} onClick={onLeave}>{t("Full details")}</Link>
+          {!p.dealerOnly && <Link className="link" href={href("/p/" + p.id)} onClick={onLeave}>{t("Full details")}</Link>}
           <button className="btn wa" type="button" onClick={() => openWhatsApp(t("Assalam o Alaikum. I want to ask about this:") + "\n" + p.id + " " + txt.name + "\n" + location.origin + href("/p/" + p.id))}>
             {t("Ask about this on WhatsApp")}
           </button>

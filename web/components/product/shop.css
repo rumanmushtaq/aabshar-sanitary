@@ -3,9 +3,35 @@
 .shop-sort select{font:inherit;color:var(--ink);border:1.5px solid var(--line);border-radius:99px;padding:8px 16px;min-height:44px;background:#fff}
 .shop-sort select:focus-visible{border-color:var(--ink);outline:none;box-shadow:0 0 0 3px rgba(195,147,80,.35)}
 .shop-grid{row-gap:36px}
-/* More columns as the screen widens: 5 from 1600px, 6 from 2100px. */
-@media (min-width:1600px){.shop-grid{grid-template-columns:repeat(5,minmax(0,1fr))}}
-@media (min-width:2100px){.shop-grid{grid-template-columns:repeat(6,minmax(0,1fr))}}
+/* Grid beside the sidebar: 3 columns, 4 from 1600px, 5 from 2100px. */
+.shop-main .shop-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media (min-width:1600px){.shop-main .shop-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media (min-width:2100px){.shop-main .shop-grid{grid-template-columns:repeat(5,minmax(0,1fr))}}
+@media (max-width:1080px){.shop-main .shop-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Department sidebar */
+.shop-layout{display:grid;grid-template-columns:270px minmax(0,1fr);gap:clamp(24px,3vw,48px);align-items:start}
+.shop-side{position:sticky;top:96px;max-height:calc(100vh - 120px);overflow:auto;padding:6px 4px 20px 0;border-inline-end:1px solid var(--line)}
+.shop-side button{all:unset;box-sizing:border-box;width:100%;display:flex;justify-content:space-between;align-items:center;gap:10px;cursor:pointer;border-radius:10px}
+.shop-side small{font-size:.72rem;color:var(--muted)}
+.sd-all{padding:10px 12px;font-weight:700;margin-bottom:6px}
+.sd-list,.sd-cats{list-style:none;margin:0;padding:0}
+.sd-dept{padding:10px 12px;font-weight:600;font-size:.95rem}
+.sd-cats{margin:2px 0 8px;padding-inline-start:12px;border-inline-start:2px solid var(--stone-2);margin-inline-start:12px}
+.sd-cats button{padding:7px 10px;font-size:.88rem;color:var(--muted)}
+.shop-side button:hover{background:var(--stone-2);color:var(--ink)}
+.shop-side button.on{background:var(--ink);color:#fff}
+.shop-side button.on small{color:#cfc9bf}
+.shop-side li.open > .sd-dept:not(.on){color:var(--brass-text)}
+.shop-side button:focus-visible{outline:2px solid var(--brass);outline-offset:2px}
+.shop-chips{display:none}
+@media (max-width:900px){
+  .shop-layout{grid-template-columns:1fr}
+  .shop-side{display:none}
+  .shop-chips{display:grid;gap:10px;margin-bottom:24px}
+  .shop-chips .ptabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -4px;padding:2px 4px}
+  .shop-chips .ptabs button{flex:none}
+}
 .shop .head{margin-bottom:28px}
 .shop .ptabs{margin-bottom:32px}
 .shop .empty .btn{margin-top:6px}

@@ -1,3 +1,4 @@
+import { slugOf } from "@/lib/taxonomy";
 // Catalogue helpers for the product page, shop listing and homepage (ported from v7 gallery / related).
 // Products come from the database (getCatalog() on the server, useCatalog() in the browser);
 // LOOKS, SET, PT, TANKS and BEST only name SKUs, so every id is resolved here and missing ones are skipped.
@@ -40,8 +41,8 @@ export function related(p: Product, catalog: Product[], by: ById): Product[] {
   return [...same, ...more].slice(0, 4);
 }
 
-/** URL slug for a category: "Taps & Mixers" -> "taps-mixers". */
-export const catSlug = (cat: string) => cat.toLowerCase().replace(/[^a-z]+/g, "-").replace(/^-+|-+$/g, "");
+/** URL slug for a category: "Toilets / WC" -> "toilets-wc". Same rule as lib/taxonomy.ts. */
+export const catSlug = slugOf;
 
 /** Distinct categories in catalogue order. */
 export const catsOf = (catalog: Product[]): string[] => [...new Set(catalog.map((p) => p.cat))];

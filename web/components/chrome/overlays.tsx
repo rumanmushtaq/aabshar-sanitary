@@ -7,7 +7,8 @@ import { openWhatsApp } from "@/lib/contact";
 import { useI18n, useShop } from "@/components/providers";
 import { BagIcon, CloseIcon, SearchIcon, WhatsAppIcon } from "@/components/icons";
 import { GridIcon, HomeIcon } from "./icons";
-import { NavLink, catSlug } from "./nav-link";
+import { DEPTS } from "@/lib/taxonomy";
+import { NavLink } from "./nav-link";
 import { SearchPanel } from "./search-panel";
 import { QuickView } from "./quick-view";
 import { CartDrawer } from "./cart-drawer";
@@ -23,16 +24,6 @@ const MENU: [string, string][] = [
   ["Track order", "/track"],
   ["Our factory", "/#factory"],
   ["Shop the look", "/#ideas"],
-];
-const MENU_CATS: [string, string][] = [
-  ["Taps & mixers", "/shop?cat=" + catSlug("Taps & Mixers")],
-  ["Showers", "/shop?cat=" + catSlug("Showers")],
-  ["Muslim showers", "/shop?cat=" + catSlug("Muslim Showers")],
-  ["Commodes & basins", "/shop?cat=" + catSlug("Commodes")],
-  ["Valves & fittings", "/shop?cat=" + catSlug("Valves & Fittings")],
-  ["Water tanks", "/#plastic-tanks"],
-  ["Pipes", "/#plastic-pipes"],
-  ["Household plastic", "/#plastic-home"],
 ];
 
 /** Scrim, search, quick view, cart and menu drawers, mobile tab bar, WhatsApp button and toast. */
@@ -116,8 +107,8 @@ export function Overlays() {
         </div>
         <nav className="dbody mlinks" aria-label={t("Mobile")}>
           {MENU.map(([label, to]) => <NavLink key={label} to={to} onClick={leave}>{t(label)}</NavLink>)}
-          <h4>{t("Categories")}</h4>
-          {MENU_CATS.map(([label, to]) => <NavLink key={label} className="sm" to={to} onClick={leave}>{t(label)}</NavLink>)}
+          <h4>{t("Shop by department")}</h4>
+          {DEPTS.map((d) => <NavLink key={d.slug} className="sm" to={"/shop?d=" + d.slug} onClick={leave}>{t(d.name)}</NavLink>)}
         </nav>
       </aside>
 

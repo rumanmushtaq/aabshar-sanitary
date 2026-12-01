@@ -25,6 +25,7 @@ const product: Record<string, string> = {
   "Quick view:": "فوری جائزہ:",
   "Added": "شامل ہو گیا",
   "Dealer price per piece": "ڈیلر ریٹ فی پیس",
+  "Dealers only": "صرف ڈیلرز کے لیے",
 };
 
 export default product;

@@ -6,7 +6,8 @@ import { getT, href as hrefFor } from "@/lib/i18n";
 import { BEST } from "@/lib/data";
 import { getCatalog } from "@/lib/store";
 import { ProductCard } from "@/components/product/product-card";
-import { catSlug, pick } from "@/components/product/catalog";
+import { pick } from "@/components/product/catalog";
+import { DEPTS } from "@/lib/taxonomy";
 import { ArrowIcon, CardIcon, ChatIcon, LockIcon, ShieldIcon, TickIcon, TruckIcon } from "./icons";
 import { QuickOrder } from "./quick-order";
 import { TankFinder } from "./tank-finder";
@@ -35,16 +36,16 @@ export function Usp({ lang }: L) {
   );
 }
 
-/** Category tiles. Fitting categories open the shop filtered to that category. */
-const TILES: { cls?: string; img: string; w: number; h: number; pos?: string; n: string; name: string; plastic?: boolean }[] = [
-  { cls: "t-a", img: "/img/vanity-brass.jpg", w: 1400, h: 933, n: "01 · 48 DESIGNS", name: "Taps & Mixers" },
-  { cls: "t-b", img: "/img/rain-walnut.jpg", w: 1000, h: 1500, n: "02 · 22 DESIGNS", name: "Showers" },
-  { img: "/img/hand-gold.jpg", w: 1000, h: 667, pos: "70% 50%", n: "03", name: "Muslim Showers" },
-  { img: "/img/wc.jpg", w: 1000, h: 750, n: "04", name: "Commodes" },
-  { img: "/img/basin.jpg", w: 1000, h: 681, n: "05", name: "Basins" },
-  { img: "/img/kitchen.jpg", w: 1000, h: 667, n: "06", name: "Kitchen" },
-  { cls: "t-e", img: "/img/valves.jpg", w: 1000, h: 563, n: "07 · FOR PLUMBERS", name: "Valves & Fittings" },
-  { cls: "t-p", img: "/img/plastic-tanks.jpg", w: 1800, h: 1355, pos: "50% 38%", n: "08 · NEW · PLASTIC WORKS", name: "Water tanks, pipes & household plastic", plastic: true },
+/** Category tiles. Each opens the shop on its department or category. */
+const TILES: { cls?: string; img: string; w: number; h: number; pos?: string; n: string; name: string; to?: string; plastic?: boolean }[] = [
+  { cls: "t-a", img: "/img/vanity-brass.jpg", w: 1400, h: 933, n: "01 · 48 DESIGNS", name: "Taps & Mixers", to: "/shop?d=taps-faucets" },
+  { cls: "t-b", img: "/img/rain-walnut.jpg", w: 1000, h: 1500, n: "02 · 22 DESIGNS", name: "Showers", to: "/shop?d=shower-items" },
+  { img: "/img/hand-gold.jpg", w: 1000, h: 667, pos: "70% 50%", n: "03", name: "Muslim Showers", to: "/shop?d=heaters-flush&cat=muslim-showers" },
+  { img: "/img/wc.jpg", w: 1000, h: 750, n: "04", name: "Commodes", to: "/shop?d=bathroom-fittings&cat=western-commodes" },
+  { img: "/img/basin.jpg", w: 1000, h: 681, n: "05", name: "Basins", to: "/shop?d=bathroom-fittings&cat=wash-basins" },
+  { img: "/img/kitchen.jpg", w: 1000, h: 667, n: "06", name: "Kitchen", to: "/shop?d=kitchen-sink" },
+  { cls: "t-e", img: "/img/valves.jpg", w: 1000, h: 563, n: "07 · FOR PLUMBERS", name: "Valves & Fittings", to: "/shop?d=pipes-fittings" },
+  { cls: "t-p", img: "/img/plastic-tanks.jpg", w: 1800, h: 1355, pos: "50% 38%", n: "08 · NEW · PLASTIC WORKS", name: "Plastic taps, tanks, pipes & household", plastic: true },
 ];
 
 export function ShopMosaic({ lang }: L) {
@@ -77,7 +78,7 @@ export function ShopMosaic({ lang }: L) {
             return x.plastic ? (
               <a key={x.name} className={cls} href="#plastic">{body}</a>
             ) : (
-              <Link key={x.name} className={cls} href={href("/shop?cat=" + catSlug(x.name))}>{body}</Link>
+              <Link key={x.name} className={cls} href={href(x.to ?? "/shop")}>{body}</Link>
             );
           })}
         </div>
@@ -132,7 +133,7 @@ export function Plastic({ lang }: L) {
             <h2 className="display h2" style={{ marginTop: 14 }}>
               {t("Plastic, built like")} <em>{t("our brass.")}</em>
             </h2>
-            <p>{t("Water tanks, pipes and household plastic from our second unit. Same warranty card, same carton prices for shops.")}</p>
+            <p>{t("Plastic taps and showers, water tanks, pipes and household plastic from our second unit. Same warranty card, same carton prices for shops.")}</p>
           </div>
           <a className="link" href="#tankf">{t("Find your tank size")}</a>
         </div>
@@ -282,6 +283,39 @@ export function Sets({ lang }: L) {
           </div>
         </div>
         <SetBuilder />
+      </div>
+    </section>
+  );
+}
+
+/** All departments with a photo, product count and their first categories. */
+export async function Departments({ lang }: L) {
+  const t = getT(lang);
+  const count = new Map<string, number>();
+  for (const p of await getCatalog()) count.set(p.cat, (count.get(p.cat) ?? 0) + 1);
+  const depts = DEPTS.map((d) => ({ d, n: d.cats.reduce((a, c) => a + (count.get(c) ?? 0), 0) })).filter((x) => x.n > 0);
+  return (
+    <section className="band gut depts" id="departments" style={{ paddingTop: 0 }}>
+      <div className="col">
+        <div className="head rise">
+          <div>
+            <span className="eyebrow">{t("Shop by department")}</span>
+            <h2 className="display h2" style={{ marginTop: 14 }}>{t("Every fitting, one shop")}</h2>
+          </div>
+          <Link className="link" href={hrefFor("/shop", lang)}>{t("All departments")}</Link>
+        </div>
+        <div className="dgrid-home">
+          {depts.map(({ d, n }) => (
+            <Link key={d.slug} className="dcard-h rise" href={hrefFor("/shop?d=" + d.slug, lang)}>
+              <Image src={d.img} alt="" width={800} height={600} sizes="(max-width: 760px) 100vw, (max-width: 1200px) 33vw, 25vw" />
+              <span className="dch-body">
+                <b>{t(d.name)}</b>
+                <small><span className="mono">{n}</span> {t(n === 1 ? "product" : "products")}</small>
+                <em>{d.cats.filter((c) => count.get(c)).slice(0, 4).map((c) => t(c)).join(" · ")}</em>
+              </span>
+            </Link>
+          ))}
+        </div>
       </div>
     </section>
   );

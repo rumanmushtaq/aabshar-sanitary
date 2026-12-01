@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useI18n, useShop } from "@/components/providers";
+import { useI18n, useShop, useCatalog } from "@/components/providers";
 import { DownloadIcon } from "@/components/checkout/icons";
 import { signOut } from "@/lib/actions/dealer";
 import type { DealerInfo } from "./data";
@@ -19,6 +19,7 @@ const TABS: [string, string][] = [
 export function DealerShell({ dealer, children }: { dealer: DealerInfo; children: React.ReactNode }) {
   const { lang, t, href } = useI18n();
   const { mode, setMode, toast } = useShop();
+  const { refreshDealerProducts } = useCatalog();
   const pathname = usePathname();
   const [pending, start] = useTransition();
 
@@ -39,6 +40,7 @@ export function DealerShell({ dealer, children }: { dealer: DealerInfo; children
       try {
         await signOut();
         setMode("retail");
+        void refreshDealerProducts();
         toast("Signed out");
       } catch {
         toast("Something went wrong. Please try again.");

@@ -23,7 +23,7 @@ const hidden: React.CSSProperties = { position: "absolute", width: 1, height: 1,
 
 export function SearchPanel({ open, onClose, onLeave }: { open: boolean; onClose: () => void; onLeave: () => void }) {
   const { t, rs, href, lang } = useI18n();
-  const { mode } = useShop();
+  const { mode, quickView } = useShop();
   const { catalog } = useCatalog();
   const { register, setValue, reset, control } = useForm<{ q: string }>({ defaultValues: { q: "" } });
   const typed = useWatch({ control, name: "q" });
@@ -67,7 +67,17 @@ export function SearchPanel({ open, onClose, onLeave }: { open: boolean; onClose
         <div className="sres" aria-live="polite">
           {hits.length ? (
             hits.map((p) => (
-              <Link key={p.id} href={href("/p/" + p.id)} onClick={onLeave}>
+              <Link
+                key={p.id}
+                href={href("/p/" + p.id)}
+                onClick={(e) => {
+                  // Dealer-only products have no public page.
+                  if (p.dealerOnly) {
+                    e.preventDefault();
+                    quickView(p.id);
+                  } else onLeave();
+                }}
+              >
                 <Pic p={p} alt={productText(p, lang).name} sizes="64px" />
                 <span>
                   <b>{productText(p, lang).name}</b>

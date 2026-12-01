@@ -3,8 +3,8 @@
 import Link from "next/link";
 import { useI18n } from "@/components/providers";
 
-/** /shop filter slug for a category: "Taps & Mixers" -> "taps-mixers". */
-export const catSlug = (cat: string) => cat.toLowerCase().replace(/[^a-z]+/g, "-").replace(/^-+|-+$/g, "");
+/** /shop filter slug for a category (same rule as lib/taxonomy.ts). */
+export { slugOf as catSlug } from "@/lib/taxonomy";
 
 /**
  * Link to a site path ("/#plastic-tanks", "/dealer", "/shop?cat=showers").

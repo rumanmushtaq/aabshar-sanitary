@@ -5,7 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useI18n, useShop } from "@/components/providers";
+import { useI18n, useShop, useCatalog } from "@/components/providers";
 import { CheckIcon } from "@/components/checkout/icons";
 import { signIn, signInDemo } from "@/lib/actions/dealer";
 import { signInSchema, type SignIn } from "./data";
@@ -14,6 +14,7 @@ import { signInSchema, type SignIn } from "./data";
 export function Gate({ demo }: { demo: boolean }) {
   const { t, href } = useI18n();
   const { setMode, toast } = useShop();
+  const { refreshDealerProducts } = useCatalog();
   const [pending, start] = useTransition();
   const { register, handleSubmit, setError, formState: { errors } } = useForm<SignIn>({
     resolver: zodResolver(signInSchema),
@@ -28,6 +29,7 @@ export function Gate({ demo }: { demo: boolean }) {
         const r = await run();
         if (!r.ok) return setError("root", { message: r.error });
         setMode("dealer"); // also shows "Showing dealer prices (demo)"
+        void refreshDealerProducts();
         toast(msg);
       } catch {
         setError("root", { message: "Something went wrong. Please try again." });

@@ -25,7 +25,7 @@ export async function saveProduct(mode: "create" | "edit", input: unknown): Prom
 
   const images = new Set(await listImages());
   for (const [label, file] of [["Photo", v.img], ["Hover photo", v.alt], ["Room photo", v.cimg]] as const) {
-    if (file && !images.has(file)) return { ok: false, error: `${label}: pick a file from public/img.` };
+    if (file && !images.has(file)) return { ok: false, error: `${label}: upload a photo or pick one from the list.` };
   }
   const specsUr = lines(v.specsUr);
   const row = {
@@ -34,7 +34,7 @@ export async function saveProduct(mode: "create" | "edit", input: unknown): Prom
     fins: [...new Set(v.fins)], specs: lines(v.specs), specsUr: specsUr.length ? specsUr : null,
     pt: orNull(v.pt), pack: orNull(v.pack), wty: orNull(v.wty), tags: orNull(v.tags),
     img: orNull(v.img), alt: orNull(v.alt), cimg: orNull(v.cimg), pos: orNull(v.pos), crop: orNull(v.crop),
-    stock: v.stock, active: v.active, sort: v.sort, updatedAt: new Date(),
+    stock: v.stock, active: v.active, dealerOnly: v.dealerOnly, sort: v.sort, updatedAt: new Date(),
   };
 
   if (mode === "create") {

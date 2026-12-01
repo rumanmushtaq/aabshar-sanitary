@@ -62,7 +62,7 @@ export function Hero() {
       </div>
       <div className="col">
         <div className="copy">
-          <span className="eyebrow" style={{ color: "var(--brass)" }}>{t("Taps · Showers · Tanks · Pipes · Made in Gujranwala")}</span>
+          <span className="eyebrow" style={{ color: "var(--brass)" }}>{t("Brass & plastic taps · Showers · Tanks · Pipes · Made in Gujranwala")}</span>
           <h1 className="display">
             {words(t("Water, shaped in"), 0)} <em>{words(t("solid brass."), t("Water, shaped in").split(" ").length)}</em>
           </h1>

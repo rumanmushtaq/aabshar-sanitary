@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { hasLang } from "@/lib/i18n/config";
 import { getT } from "@/lib/i18n";
 import { Hero } from "@/components/home/hero";
-import { Best, Factory, Plastic, Sets, ShopMosaic, Story, Usp, Ways } from "@/components/home/sections";
+import { Best, Departments, Factory, Plastic, Sets, ShopMosaic, Story, Usp, Ways } from "@/components/home/sections";
 import { ShopTheLook } from "@/components/home/shop-the-look";
 import { DealerFinder } from "@/components/home/dealer-finder";
 import { Marquee } from "@/components/home/marquee";
@@ -26,6 +26,7 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
       <Usp lang={lang} />
       <Marquee lang={lang} />
       <ShopMosaic lang={lang} />
+      <Departments lang={lang} />
       <Best lang={lang} />
       <Plastic lang={lang} />
       <Story lang={lang} />

@@ -9,7 +9,7 @@ import type { Mode } from "@/lib/pricing";
 import { useCatalog, useI18n, useShop } from "@/components/providers";
 import { ProductCard } from "./product-card";
 import { BoxIcon } from "./product-icons";
-import { catSlug, catsOf } from "./catalog";
+import { ALL_CATS, DEPTS, deptOf, slugOf, type Dept } from "@/lib/taxonomy";
 import "./shop.css";
 
 const SORTS = ["featured", "low", "high"] as const;
@@ -26,76 +26,124 @@ const SORT_LABEL: Record<Sort, string> = {
 /** Price the shopper sees on the card: retail, or the first dealer slab. */
 const shown = (p: Product, mode: Mode) => (mode === "dealer" ? p.slabs[0] : p.price);
 
-/** Listing driven by ?cat=<slug>. Wrap in <Suspense> (it reads the search params). */
+/** Listing driven by ?d=<department>&cat=<category>. Wrap in <Suspense> (it reads the search params). */
 export function ShopListing() {
   const params = useSearchParams();
   const pathname = usePathname();
+  const dept = params.get("d") ?? "";
   const cat = params.get("cat") ?? "";
 
   // The URL is the state; Next keeps useSearchParams in sync with history.pushState.
-  const pick = (slug: string) => {
+  const pick = (d: string, c: string) => {
     const q = new URLSearchParams(params.toString());
-    if (slug) q.set("cat", slug);
-    else q.delete("cat");
+    for (const [k, v] of [["d", d], ["cat", c]] as const) {
+      if (v) q.set(k, v);
+      else q.delete(k);
+    }
     const s = q.toString();
     window.history.pushState(null, "", s ? `${pathname}?${s}` : pathname);
+    window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
-  return <ShopView cat={cat} onPick={pick} />;
+  return <ShopView dept={dept} cat={cat} onPick={pick} />;
 }
 
 /** The listing itself. Without onPick (the prerendered fallback) it shows every product. */
-export function ShopView({ cat = "", onPick }: { cat?: string; onPick?: (slug: string) => void }) {
+export function ShopView({ dept = "", cat = "", onPick }: { dept?: string; cat?: string; onPick?: (d: string, c: string) => void }) {
   const { t } = useI18n();
   const { mode } = useShop();
   const { catalog } = useCatalog();
-  const CATS = catsOf(catalog);
   const { register, control } = useForm<SortForm>({ resolver: zodResolver(sortSchema), defaultValues: { sort: "featured" } });
   const sort = useWatch({ control, name: "sort" });
 
-  const current = CATS.find((c) => catSlug(c) === cat);
-  const list = catalog.filter((p) => !cat || p.cat === current);
+  // Products per category, so empty categories are hidden.
+  const count = new Map<string, number>();
+  for (const p of catalog) count.set(p.cat, (count.get(p.cat) ?? 0) + 1);
+  const deptCount = (d: Dept) => d.cats.reduce((a, c) => a + (count.get(c) ?? 0), 0);
+
+  const current = cat ? ALL_CATS.find((c) => slugOf(c) === cat) : undefined;
+  const D = DEPTS.find((d) => d.slug === dept) ?? (current ? deptOf(current) : undefined);
+  const list = catalog.filter((p) => (current ? p.cat === current : D ? D.cats.includes(p.cat) : true));
   if (sort !== "featured") list.sort((a, b) => (shown(a, mode) - shown(b, mode)) * (sort === "low" ? 1 : -1));
   const n = list.length;
+  const title = current ?? D?.name ?? "All products";
 
   return (
-    <>
-      <div className="head">
-        <div>
-          <span className="eyebrow">{t("Factory direct from Gujranwala")}</span>
-          <h1 className="display h2" style={{ marginTop: 14 }}>{t(current ?? "All products")}</h1>
-          <p>{n} {t(n === 1 ? "product" : "products")}</p>
-        </div>
-        <label className="shop-sort">
-          <span>{t("Sort by")}</span>
-          <select {...register("sort")}>
-            {SORTS.map((s) => <option key={s} value={s}>{t(SORT_LABEL[s])}</option>)}
-          </select>
-        </label>
-      </div>
+    <div className="shop-layout">
+      <aside className="shop-side" aria-label={t("Shop by department")}>
+        <button type="button" className={"sd-all" + (!D && !current ? " on" : "")} onClick={() => onPick?.("", "")}>
+          <span>{t("All departments")}</span><small className="mono">{catalog.length}</small>
+        </button>
+        <ul className="sd-list">
+          {DEPTS.filter((d) => deptCount(d) > 0).map((d) => {
+            const open = D?.slug === d.slug;
+            return (
+              <li key={d.slug} className={open ? "open" : ""}>
+                <button type="button" className={"sd-dept" + (open && !current ? " on" : "")} aria-expanded={open} onClick={() => onPick?.(d.slug, "")}>
+                  <span>{t(d.name)}</span><small className="mono">{deptCount(d)}</small>
+                </button>
+                {open && (
+                  <ul className="sd-cats">
+                    {d.cats.filter((c) => count.get(c)).map((c) => (
+                      <li key={c}>
+                        <button type="button" className={c === current ? "on" : ""} aria-current={c === current || undefined} onClick={() => onPick?.(d.slug, slugOf(c))}>
+                          <span>{t(c)}</span><small className="mono">{count.get(c)}</small>
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      </aside>
 
-      <div className="ptabs" role="tablist" aria-label={t("Categories")}>
-        {["", ...CATS].map((c) => {
-          const slug = c ? catSlug(c) : "";
-          return (
-            <button key={slug || "all"} type="button" role="tab" aria-selected={slug === cat} onClick={() => onPick?.(slug)}>
-              {t(c || "All")}
-            </button>
-          );
-        })}
-      </div>
+      <div className="shop-main">
+        <div className="head">
+          <div>
+            <span className="eyebrow">{t(current && D ? D.name : "Factory direct from Gujranwala")}</span>
+            <h1 className="display h2" style={{ marginTop: 14 }}>{t(title)}</h1>
+            <p>{n} {t(n === 1 ? "product" : "products")}</p>
+          </div>
+          <label className="shop-sort">
+            <span>{t("Sort by")}</span>
+            <select {...register("sort")}>
+              {SORTS.map((s) => <option key={s} value={s}>{t(SORT_LABEL[s])}</option>)}
+            </select>
+          </label>
+        </div>
 
-      {n ? (
-        <div className="rail shop-grid" role="tabpanel" aria-label={t(current ?? "All products")}>
-          {list.map((p) => <ProductCard key={p.id} p={p} />)}
+        {/* Phones: departments and categories as chip rows instead of the sidebar. */}
+        <div className="shop-chips">
+          <div className="ptabs" role="tablist" aria-label={t("Shop by department")}>
+            <button type="button" role="tab" aria-selected={!D} onClick={() => onPick?.("", "")}>{t("All")}</button>
+            {DEPTS.filter((d) => deptCount(d) > 0).map((d) => (
+              <button key={d.slug} type="button" role="tab" aria-selected={D?.slug === d.slug} onClick={() => onPick?.(d.slug, "")}>{t(d.name)}</button>
+            ))}
+          </div>
+          {D && (
+            <div className="ptabs" role="tablist" aria-label={t("Categories")}>
+              <button type="button" role="tab" aria-selected={!current} onClick={() => onPick?.(D.slug, "")}>{t("All categories")}</button>
+              {D.cats.filter((c) => count.get(c)).map((c) => (
+                <button key={c} type="button" role="tab" aria-selected={c === current} onClick={() => onPick?.(D.slug, slugOf(c))}>{t(c)}</button>
+              ))}
+            </div>
+          )}
         </div>
-      ) : (
-        <div className="empty" role="tabpanel">
-          <BoxIcon />
-          <p>{t("No products in this category yet.")}</p>
-          <button className="btn line" type="button" onClick={() => onPick?.("")}>{t("View all products")}</button>
-        </div>
-      )}
-    </>
+
+        {n ? (
+          <div className="rail shop-grid" role="tabpanel" aria-label={t(title)}>
+            {list.map((p) => <ProductCard key={p.id} p={p} />)}
+          </div>
+        ) : (
+          <div className="empty" role="tabpanel">
+            <BoxIcon />
+            <p>{t("No products in this category yet.")}</p>
+            <button className="btn line" type="button" onClick={() => onPick?.("", "")}>{t("View all products")}</button>
+          </div>
+        )}
+      </div>
+    </div>
   );
 }

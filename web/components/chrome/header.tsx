@@ -9,42 +9,14 @@ import { useI18n, useShop } from "@/components/providers";
 import { LANGS, LANG_COOKIE, LOCALES, type Lang } from "@/lib/i18n/config";
 import { BagIcon, ChevronIcon, SearchIcon } from "@/components/icons";
 import { BurgerIcon, GlobeIcon } from "./icons";
-import { NavLink, catSlug } from "./nav-link";
+import { DEPTS, slugOf } from "@/lib/taxonomy";
+import { NavLink } from "./nav-link";
 
 const TICKER = [
   "Factory direct from Gujranwala",
   "320+ dealers in 38 cities",
   "Free delivery in Gujranwala & Lahore over Rs 15,000",
   "Cash on Delivery across Pakistan",
-];
-
-/** Mega menu columns: [heading, [label, path][]]. */
-const MEGA: [string, [string, string][]][] = [
-  ["Bathroom", [
-    ["Basin mixers", "/shop?cat=" + catSlug("Taps & Mixers")],
-    ["Wall mixers", "/shop?cat=" + catSlug("Taps & Mixers")],
-    ["Bath fillers", "/shop?cat=" + catSlug("Taps & Mixers")],
-    ["Rain showers", "/shop?cat=" + catSlug("Showers")],
-    ["Muslim showers", "/shop?cat=" + catSlug("Muslim Showers")],
-  ]],
-  ["Ceramics", [
-    ["Commodes", "/shop?cat=" + catSlug("Commodes")],
-    ["Counter basins", "/shop?cat=" + catSlug("Basins")],
-    ["Vanity units", "/shop?cat=" + catSlug("Vanity units")],
-    ["Kitchen sinks", "/shop?cat=" + catSlug("Kitchen")],
-  ]],
-  ["Plumbing", [
-    ["Angle valves", "/shop?cat=" + catSlug("Valves & Fittings")],
-    ["Ball valves", "/shop?cat=" + catSlug("Valves & Fittings")],
-    ["PPR fittings", "/shop?cat=" + catSlug("Valves & Fittings")],
-    ["Connection pipes", "/shop?cat=" + catSlug("Valves & Fittings")],
-  ]],
-  ["Plastic", [
-    ["Water tanks", "/#plastic-tanks"],
-    ["uPVC & PPR pipes", "/#plastic-pipes"],
-    ["HDPE pipes", "/#plastic-pipes"],
-    ["Stools & household", "/#plastic-home"],
-  ]],
 ];
 
 /** Remembers the language for the proxy, which sends "/" to it. */
@@ -92,6 +64,7 @@ function HeaderBar({ pathname }: { pathname: string | null }) {
   /* menus: language list and mega menu */
   const [langOpen, setLangOpen] = useState(false);
   const [mega, setMega] = useState(false);
+  const [md, setMd] = useState(0);
   const megaTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const megaRef = useRef<HTMLDivElement>(null);
   const megaBtn = useRef<HTMLButtonElement>(null);
@@ -244,20 +217,30 @@ function HeaderBar({ pathname }: { pathname: string | null }) {
               <div className="mega" id="mega" onClick={(e) => {
                 if ((e.target as Element).closest("a")) setMega(false);
               }}>
-                <div className="col gut">
-                  {MEGA.map(([h, items]) => (
-                    <div key={h}>
-                      <h4>{t(h)}</h4>
-                      {items.map(([label, to]) => <NavLink key={label} to={to}>{t(label)}</NavLink>)}
-                      {h === "Plastic" && (
-                        <NavLink to="/#tankf" style={{ color: "var(--brass-text)", fontWeight: 600 }}>{t("Tank size finder →")}</NavLink>
-                      )}
+                {/* Departments on the left; the one under the pointer (or focus) shows its categories. */}
+                <div className="col gut mega2">
+                  <ul className="m-depts">
+                    {DEPTS.map((d, i) => (
+                      <li key={d.slug}>
+                        <NavLink to={"/shop?d=" + d.slug} className={i === md ? "on" : undefined} onMouseEnter={() => setMd(i)} onFocus={() => setMd(i)}>
+                          {t(d.name)}
+                        </NavLink>
+                      </li>
+                    ))}
+                  </ul>
+                  <div className="m-cats">
+                    <h4>{t(DEPTS[md].name)}</h4>
+                    <div className="m-grid">
+                      {DEPTS[md].cats.map((c) => (
+                        <NavLink key={c} to={`/shop?d=${DEPTS[md].slug}&cat=${slugOf(c)}`}>{t(c)}</NavLink>
+                      ))}
                     </div>
-                  ))}
-                  <NavLink className="feature" to="/#ideas">
-                    <Image src="/img/vanity-brass.jpg" alt="" width={800} height={1000} sizes="320px" />
-                    <span>{t("New collection")}</span>
-                    <b>{t("Brushed gold, every fitting")}</b>
+                    <NavLink className="m-all" to={"/shop?d=" + DEPTS[md].slug}>{t("View all")} · {t(DEPTS[md].name)} →</NavLink>
+                  </div>
+                  <NavLink className="feature" to={"/shop?d=" + DEPTS[md].slug}>
+                    <Image src={DEPTS[md].img} alt="" width={800} height={1000} sizes="320px" />
+                    <span>{t("Shop by department")}</span>
+                    <b>{t(DEPTS[md].name)}</b>
                   </NavLink>
                 </div>
               </div>

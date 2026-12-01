@@ -7,7 +7,9 @@ import type { FinishId } from "@/lib/data";
 import { dateStr, getT, href, productText, rs } from "@/lib/i18n";
 import { hasLang, type Lang } from "@/lib/i18n/config";
 import { packOf, unitPrice } from "@/lib/pricing";
-import { getCatalog } from "@/lib/store";
+import { getCatalog, getDealerOnlyProducts, getNewArrivals } from "@/lib/store";
+import { ProductCard } from "@/components/product/product-card";
+import "@/components/dealer/dealer.css";
 import { getOverview } from "@/lib/dealer-data";
 import { Pic } from "@/components/product/pic";
 import { WhatsAppIcon } from "@/components/icons";
@@ -33,10 +35,12 @@ export default async function DealerOverview({ params }: Props) {
 }
 
 async function Overview({ lang }: { lang: Lang }) {
-  const [o, catalog] = await Promise.all([getOverview(), getCatalog()]);
+  const o = await getOverview();
   if (!o) return null; // signed out: the layout shows the sign-in gate
+  // Dealer-only products are read only after the session check above.
+  const [catalog, dealerOnly, fresh] = await Promise.all([getCatalog(), getDealerOnlyProducts(), getNewArrivals(8)]);
   const t = getT(lang);
-  const by = Object.fromEntries(catalog.map((p) => [p.id, p]));
+  const by = Object.fromEntries([...catalog, ...dealerOnly].map((p) => [p.id, p]));
   const pct = Math.min(100, Math.max(0, (o.balance / o.limit) * 100));
   const manager = t(o.dealer.manager);
 
@@ -85,6 +89,21 @@ async function Overview({ lang }: { lang: Lang }) {
           <small>{t("This month, on slab prices")}</small>
         </div>
       </div>
+
+      {fresh.length > 0 && (
+        <section className="dnew" aria-labelledby="dnew-h">
+          <div className="dnew-head">
+            <div>
+              <span className="eyebrow" style={{ color: "var(--brass-text)" }}>{t("New from the factory")}</span>
+              <h2 id="dnew-h" className="display">{t("Just added for your shop")}</h2>
+            </div>
+            <Link className="link" href={href("/dealer/order", lang)}>{t("Open quick order")}</Link>
+          </div>
+          <div className="rail dnew-rail">
+            {fresh.map((p) => <ProductCard key={p.id} p={p} />)}
+          </div>
+        </section>
+      )}
 
       <div className="dgrid">
         <div className="dcard">

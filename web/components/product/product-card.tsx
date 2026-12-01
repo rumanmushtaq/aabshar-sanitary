@@ -53,12 +53,13 @@ export function ProductCard({ p }: { p: Product }) {
   return (
     <article className={"pc rise" + (out ? " is-out" : "")}>
       <div className="pc-media">
-        <Link href={link} className="pc-img" tabIndex={-1} aria-hidden="true">
+        <To p={p} link={link} onQuick={quickView} className="pc-img" hidden>
           <Pic p={p} big sizes={sizes} alt="" />
           {p.alt && <Image className="pc-alt" src={p.alt} alt="" width={800} height={1000} sizes={sizes} />}
-        </Link>
+        </To>
 
         <div className="pc-badges">
+          {p.dealerOnly && <span className="pc-flag dl">{t("Dealers only")}</span>}
           {p.flag && <span className={"pc-flag" + (p.sale ? " sale" : "")}>{t(p.flag)}</span>}
           {off > 0 && !p.flag?.includes("%") && <span className="pc-flag sale mono" dir="ltr">−{off}%</span>}
           {out && <span className="pc-flag out">{t("Out of stock")}</span>}
@@ -91,7 +92,7 @@ export function ProductCard({ p }: { p: Product }) {
                 <span data-show="dealer">{added ? t("Added") : dealerAdd}</span>
               </button>
             )}
-            <Link className="pc-more" href={link}>{t("Full details")}</Link>
+            <To p={p} link={link} onQuick={quickView} className="pc-more">{t("Full details")}</To>
           </div>
         </div>
 
@@ -108,7 +109,7 @@ export function ProductCard({ p }: { p: Product }) {
           <span>{t(p.cat)}</span>
           <span className="mono" dir="ltr">{p.id}</span>
         </div>
-        <h3 className="pc-name"><Link href={link}>{txt.name}</Link></h3>
+        <h3 className="pc-name"><To p={p} link={link} onQuick={quickView}>{txt.name}</To></h3>
         {txt.sub && <p className="pc-sub">{txt.sub}</p>}
 
         {p.fins.length > 0 && (
@@ -150,5 +151,21 @@ export function ProductCard({ p }: { p: Product }) {
         </div>
       </div>
     </article>
+  );
+}
+
+/** Link to the product page; dealer-only products have no public page, so theirs opens quick view. */
+function To({ p, link, onQuick, className, hidden, children }: {
+  p: Product;
+  link: string;
+  onQuick: (id: string) => void;
+  className?: string;
+  hidden?: boolean;
+  children: React.ReactNode;
+}) {
+  const a11y = { tabIndex: hidden ? -1 : undefined, "aria-hidden": hidden || undefined };
+  if (!p.dealerOnly) return <Link href={link} className={className} {...a11y}>{children}</Link>;
+  return (
+    <a href={link} className={className} {...a11y} onClick={(e) => { e.preventDefault(); onQuick(p.id); }}>{children}</a>
   );
 }

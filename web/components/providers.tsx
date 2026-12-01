@@ -6,6 +6,7 @@ import { getT, productText, rs as rsFor, href as hrefFor, dateStr as dateFor, ty
 import type { FinishId, Product } from "@/lib/data";
 import { cartCount, cartSum, packOf, type ById, type CartLine, type Mode } from "@/lib/pricing";
 import type { ShipRates } from "@/lib/store";
+import { myDealerProducts } from "@/lib/actions/catalog";
 
 /* ---------- language ---------- */
 
@@ -27,11 +28,17 @@ export function useI18n(): I18n {
 
 /* ---------- catalogue from the database ---------- */
 
-type Catalog = { catalog: Product[]; BY: ById; ship: ShipRates };
+type Catalog = {
+  catalog: Product[];
+  BY: ById;
+  ship: ShipRates;
+  /** Fetches dealer-only products again, e.g. right after a dealer signs in or out. */
+  refreshDealerProducts: () => Promise<void>;
+};
 
 const CatalogCtx = createContext<Catalog | null>(null);
 
-/** Active products (in display order), products by SKU, and delivery rates by city. */
+/** Active products (in display order, plus dealer-only ones for a signed-in dealer), products by SKU, and delivery rates by city. */
 export function useCatalog(): Catalog {
   const v = useContext(CatalogCtx);
   if (!v) throw new Error("useCatalog outside <Providers>");
@@ -95,7 +102,19 @@ export function Providers({ lang, catalog, ship, children }: {
   ship: ShipRates;
   children: React.ReactNode;
 }) {
-  const cat = useMemo<Catalog>(() => ({ catalog, BY: Object.fromEntries(catalog.map((p) => [p.id, p])), ship }), [catalog, ship]);
+  // Dealer-only products come from the server only for a signed-in dealer, after the page loads.
+  const [extra, setExtra] = useState<Product[] | null>(null);
+  const refreshDealerProducts = useCallback(async () => {
+    setExtra(await myDealerProducts().catch(() => []));
+  }, []);
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- loads data after hydration
+    void refreshDealerProducts();
+  }, [refreshDealerProducts]);
+  const cat = useMemo<Catalog>(() => {
+    const all = extra?.length ? [...catalog, ...extra.filter((x) => !catalog.some((p) => p.id === x.id))] : catalog;
+    return { catalog: all, BY: Object.fromEntries(all.map((p) => [p.id, p])), ship, refreshDealerProducts };
+  }, [catalog, extra, ship, refreshDealerProducts]);
   const BY = cat.BY;
 
   const i18n = useMemo<I18n>(() => {
@@ -114,13 +133,21 @@ export function Providers({ lang, catalog, ship, children }: {
   const [cart, setCart] = useState<CartLine[]>([]);
   const [ready, setReady] = useState(false);
 
+  // Restored once dealer-only products are known, so a dealer's saved lines for them are kept.
+  const extraLoaded = extra !== null;
   useEffect(() => {
+    if (!extraLoaded || ready) return;
     /* eslint-disable react-hooks/set-state-in-effect -- one-time restore of saved state after hydration */
     setModeState(load<Mode>("aab-mode", "retail") === "dealer" ? "dealer" : "retail");
     setCart(load<CartLine[]>("aab-cart", []).filter((l) => BY[l.id] && l.qty > 0));
     setReady(true);
     /* eslint-enable react-hooks/set-state-in-effect */
-  }, [BY]);
+  }, [BY, extraLoaded, ready]);
+  // Lines for products that are no longer visible (dealer signed out) are dropped.
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- keeps the cart in step with the catalogue
+    if (ready) setCart((c) => (c.every((l) => BY[l.id]) ? c : c.filter((l) => BY[l.id])));
+  }, [BY, ready]);
 
   useEffect(() => {
     if (ready) save("aab-cart", cart);

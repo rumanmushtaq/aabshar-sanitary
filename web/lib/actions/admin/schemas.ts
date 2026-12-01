@@ -80,7 +80,7 @@ export const productSchema = z
     fins: z.array(z.enum(FIN_IDS)),
     specs: text(2000, "Specs"),
     specsUr: text(3000, "Urdu specs"),
-    pt: z.enum(["", "tanks", "pipes", "home"]),
+    pt: z.enum(["", "taps", "tanks", "pipes", "home"]),
     pack: z.enum(["", "carton", "bundle", "tank"]),
     wty: text(60, "Warranty"),
     tags: text(300, "Search tags"),
@@ -91,6 +91,7 @@ export const productSchema = z
     crop: text(30, "Crop position"),
     stock: int(0, 10_000_000, "Stock"),
     active: z.boolean(),
+    dealerOnly: z.boolean(),
     sort: int(-10_000, 10_000, "Sort"),
   })
   .refine((v) => v.slabs[0] >= v.slabs[1] && v.slabs[1] >= v.slabs[2], {

@@ -1,5 +1,5 @@
 import "server-only";
-import { asc, eq } from "drizzle-orm";
+import { and, asc, desc, eq } from "drizzle-orm";
 import { cacheLife, cacheTag } from "next/cache";
 import { db, schema } from "./db";
 import type { FinishId, Product } from "./data";
@@ -21,15 +21,47 @@ export function toProduct(r: typeof schema.products.$inferSelect): Product {
     pt: orUndef(r.pt) as Product["pt"], pack: orUndef(r.pack) as Product["pack"],
     sub: orUndef(r.sub), wty: orUndef(r.wty), tags: orUndef(r.tags), stock: r.stock,
     nameUr: orUndef(r.nameUr), subUr: orUndef(r.subUr), specsUr: orUndef(r.specsUr),
+    dealerOnly: r.dealerOnly || undefined, createdAt: r.createdAt.toISOString(),
   };
 }
 
-/** Active products in display order. */
+/** Active products everyone can see, in display order. Dealer-only products are left out. */
 export async function getCatalog(): Promise<Product[]> {
   "use cache";
   cacheTag(TAG.catalog);
   cacheLife("max");
-  const rows = await db.select().from(schema.products).where(eq(schema.products.active, true)).orderBy(asc(schema.products.sort), asc(schema.products.id));
+  const rows = await db
+    .select()
+    .from(schema.products)
+    .where(and(eq(schema.products.active, true), eq(schema.products.dealerOnly, false)))
+    .orderBy(asc(schema.products.sort), asc(schema.products.id));
+  return rows.map(toProduct);
+}
+
+/** Active dealer-only products. Callers must check for a dealer session first. */
+export async function getDealerOnlyProducts(): Promise<Product[]> {
+  "use cache";
+  cacheTag(TAG.catalog);
+  cacheLife("max");
+  const rows = await db
+    .select()
+    .from(schema.products)
+    .where(and(eq(schema.products.active, true), eq(schema.products.dealerOnly, true)))
+    .orderBy(asc(schema.products.sort), asc(schema.products.id));
+  return rows.map(toProduct);
+}
+
+/** Newest active products, dealer-only included. For the dealer portal only. */
+export async function getNewArrivals(limit = 8): Promise<Product[]> {
+  "use cache";
+  cacheTag(TAG.catalog);
+  cacheLife("max");
+  const rows = await db
+    .select()
+    .from(schema.products)
+    .where(eq(schema.products.active, true))
+    .orderBy(desc(schema.products.createdAt), asc(schema.products.id))
+    .limit(limit);
   return rows.map(toProduct);
 }
 

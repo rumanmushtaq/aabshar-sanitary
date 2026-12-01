@@ -60,6 +60,7 @@ export default async function ProductsPage({ searchParams }: Props) {
                         className={"b sm" + (p.active ? " ghost" : "")}
                       />
                       {!p.active && <div className="small muted">Hidden</div>}
+                      {p.dealerOnly && <div className="small" style={{ color: "#8a5d1e", fontWeight: 600 }}>Dealers only</div>}
                     </td>
                   </tr>
                 );

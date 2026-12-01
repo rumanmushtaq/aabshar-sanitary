@@ -27,6 +27,7 @@
 .pc-qv:hover{background:#fff}
 .pc:hover .pc-qv,.pc-qv:focus-visible{opacity:1;transform:none}
 
+.pc-flag.dl{background:var(--ink);color:var(--brass)}
 .pc-flag.low{background:#fff4df;color:#8a4b00}
 .pc-flag.out{background:rgba(13,17,23,.85);color:#fff}
 .is-out .pc-img img,.is-out .pc-img .thumb{filter:grayscale(.6);opacity:.75}

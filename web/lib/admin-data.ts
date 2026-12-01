@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { and, asc, count, desc, eq, ilike, inArray, lt, or, sql, type SQL } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 import { getAdmin } from "@/lib/auth";
+import { ALL_CATS } from "@/lib/taxonomy";
 
 const { orders, orderItems, orderEvents, products, dealers, ledger, shipRates, shops, promoCodes, subscribers, users } = schema;
 
@@ -131,16 +132,17 @@ export async function listProducts(f: ProductFilter) {
   return db
     .select({
       id: products.id, name: products.name, cat: products.cat, img: products.img, cimg: products.cimg, price: products.price,
-      carton: products.carton, stock: products.stock, active: products.active, sort: products.sort,
+      carton: products.carton, stock: products.stock, active: products.active, dealerOnly: products.dealerOnly, sort: products.sort,
     })
     .from(products)
     .where(where.length ? and(...where) : undefined)
     .orderBy(asc(products.sort), asc(products.id));
 }
 
+/** Categories for the product form: the department tree first, then any others already used. */
 export async function listCategories(): Promise<string[]> {
   const rows = await db.selectDistinct({ cat: products.cat }).from(products).orderBy(asc(products.cat));
-  return rows.map((r) => r.cat);
+  return [...new Set([...ALL_CATS, ...rows.map((r) => r.cat)])];
 }
 
 export async function getProductRow(id: string) {
@@ -148,14 +150,23 @@ export async function getProductRow(id: string) {
   return row ?? null;
 }
 
-/** Image files in public/img, as "/img/name.jpg". */
+/** Photos to pick from: uploaded ones (newest first, as "/api/img/<id>"), then files in public/img. */
 export async function listImages(): Promise<string[]> {
+  const uploaded = await db
+    .select({ id: schema.images.id })
+    .from(schema.images)
+    .orderBy(desc(schema.images.createdAt))
+    .limit(300)
+    .then((r) => r.map((x) => `/api/img/${x.id}`))
+    .catch(() => [] as string[]);
+  let files: string[] = [];
   try {
-    const files = await readdir(path.join(process.cwd(), "public", "img"));
-    return files.filter((f) => /\.(jpe?g|png|webp|avif|svg)$/i.test(f)).sort().map((f) => `/img/${f}`);
-  } catch {
-    return [];
-  }
+    files = (await readdir(path.join(process.cwd(), "public", "img"), { recursive: true }))
+      .filter((f) => /\.(jpe?g|png|webp|avif|svg)$/i.test(f))
+      .sort()
+      .map((f) => `/img/${f}`);
+  } catch {}
+  return [...uploaded, ...files];
 }
 
 /* ---------- dealers ---------- */

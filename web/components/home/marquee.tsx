@@ -6,6 +6,7 @@ const ITEMS = [
   "Lead-free brass",
   "10-year leak warranty",
   "Made in Gujranwala",
+  "Plastic taps that never rust",
   "Cash on Delivery",
   "320+ dealers in 38 cities",
   "Triple-layer water tanks",

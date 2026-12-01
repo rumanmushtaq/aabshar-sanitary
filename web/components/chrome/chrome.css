@@ -23,3 +23,17 @@ footer > .col{container-type:inline-size}
   /* Nastaliq is tall and wide: smaller, with room above and below so it never covers the links or the legal line. */
   html[lang="ur"] footer .word{font-size:17cqi;line-height:1.9;letter-spacing:0;padding-block:2cqi 0}
 }
+
+/* Shop mega menu by department: list | categories | photo */
+.nav .mega .col.mega2{grid-template-columns:250px minmax(0,1fr) 280px;gap:36px}
+.m-depts{list-style:none;margin:0;padding:0;border-inline-end:1px solid var(--line);padding-inline-end:20px}
+.mega .m-depts a{display:flex;justify-content:space-between;padding:8px 12px;border-radius:10px;font-size:.95rem}
+.mega .m-depts a::after{content:"›";opacity:0;transition:opacity .2s}
+.mega .m-depts a.on{background:var(--ink);color:#fff}
+.mega .m-depts a.on::after{opacity:1}
+html[dir="rtl"] .mega .m-depts a::after{content:"‹"}
+.m-cats{display:grid;align-content:start;gap:6px}
+.m-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));column-gap:24px}
+.mega .m-grid a{padding:7px 0;font-size:.95rem}
+.mega .m-all{color:var(--brass-text);font-weight:600;margin-top:10px}
+@media (max-width:1280px){.m-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.nav .mega .col.mega2{grid-template-columns:220px minmax(0,1fr) 220px}}

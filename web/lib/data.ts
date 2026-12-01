@@ -31,13 +31,17 @@ export type Product = {
   fins: FinishId[];
   specs: string[];
   /** Plastic tab: tanks, pipes or home. */
-  pt?: "tanks" | "pipes" | "home";
+  pt?: "taps" | "tanks" | "pipes" | "home";
   pack?: "carton" | "bundle" | "tank";
   sub?: string;
   wty?: string;
   tags?: string;
   /** Pieces in stock (from the database). */
   stock?: number;
+  /** Only signed-in dealers see and order it. */
+  dealerOnly?: boolean;
+  /** When it was added, ISO date (newest first in the dealer portal). */
+  createdAt?: string;
   /** Urdu text entered in the admin panel. */
   nameUr?: string;
   subUr?: string;
@@ -106,7 +110,7 @@ export const CATALOG: Product[] = [
   {
     "id": "AB-1204",
     "name": "Minimal basin mixer",
-    "cat": "Taps & Mixers",
+    "cat": "Basin mixers",
     "img": "/img/p-tap.jpg",
     "alt": "/img/vanity-brass.jpg",
     "pos": "62% 50%",
@@ -135,7 +139,7 @@ export const CATALOG: Product[] = [
   {
     "id": "AB-5102",
     "name": "Square rain shower 10″",
-    "cat": "Showers",
+    "cat": "Rain showers",
     "img": "/img/p-shower.jpg",
     "alt": "/img/rain-walnut.jpg",
     "pos": "50% 30%",
@@ -162,7 +166,7 @@ export const CATALOG: Product[] = [
   {
     "id": "AB-3310",
     "name": "Muslim shower set, 1.2 m hose",
-    "cat": "Muslim Showers",
+    "cat": "Muslim showers",
     "img": "/img/hand-black.jpg",
     "alt": "/img/hand-gold.jpg",
     "pos": "50% 30%",
@@ -188,7 +192,7 @@ export const CATALOG: Product[] = [
   {
     "id": "AB-6120",
     "name": "Multi-spray hand shower kit",
-    "cat": "Showers",
+    "cat": "Hand showers",
     "img": "/img/p-hand.jpg",
     "alt": "/img/bath.jpg",
     "pos": "50% 35%",
@@ -214,7 +218,7 @@ export const CATALOG: Product[] = [
   {
     "id": "AB-1410",
     "name": "Widespread basin mixer, 3-hole",
-    "cat": "Taps & Mixers",
+    "cat": "Basin mixers",
     "crop": "26% 45%",
     "price": 14500,
     "was": 0,
@@ -237,7 +241,7 @@ export const CATALOG: Product[] = [
   {
     "id": "AB-1206",
     "name": "Tall single-hole basin mixer",
-    "cat": "Taps & Mixers",
+    "cat": "Basin mixers",
     "crop": "49.5% 46%",
     "price": 9800,
     "was": 0,
@@ -261,7 +265,7 @@ export const CATALOG: Product[] = [
   {
     "id": "AB-8800",
     "name": "Floor-standing bath filler",
-    "cat": "Taps & Mixers",
+    "cat": "Shower mixers",
     "crop": "84% 52%",
     "price": 38000,
     "was": 0,
@@ -285,7 +289,7 @@ export const CATALOG: Product[] = [
   {
     "id": "AB-7720",
     "name": "Angle valve ½″, quarter turn",
-    "cat": "Valves & Fittings",
+    "cat": "Angle valves",
     "img": "/img/valves.jpg",
     "price": 450,
     "was": 0,
@@ -308,7 +312,7 @@ export const CATALOG: Product[] = [
   {
     "id": "AB-9001",
     "name": "Wall-hung commode, soft-close seat",
-    "cat": "Commodes",
+    "cat": "Western commodes",
     "img": "/img/wc.jpg",
     "price": 42000,
     "was": 0,
@@ -328,7 +332,7 @@ export const CATALOG: Product[] = [
   {
     "id": "AB-4402",
     "name": "Pull-down kitchen mixer",
-    "cat": "Kitchen",
+    "cat": "Kitchen faucets",
     "img": "/img/kitchen.jpg",
     "price": 12500,
     "was": 0,
@@ -351,7 +355,7 @@ export const CATALOG: Product[] = [
   {
     "id": "AB-2210",
     "name": "Round counter basin",
-    "cat": "Basins",
+    "cat": "Wash basins",
     "img": "/img/basin.jpg",
     "price": 16000,
     "was": 0,
@@ -371,7 +375,7 @@ export const CATALOG: Product[] = [
   {
     "id": "AB-2220",
     "name": "Undermount basin, 50 cm",
-    "cat": "Basins",
+    "cat": "Bathroom sinks",
     "cimg": "/img/look-walnut.jpg",
     "crop": "70% 77%",
     "price": 9500,
@@ -392,7 +396,7 @@ export const CATALOG: Product[] = [
   {
     "id": "AB-2300",
     "name": "Oak vanity with marble top, 80 cm",
-    "cat": "Vanity units",
+    "cat": "Bathroom cabinets",
     "cimg": "/img/look-walnut.jpg",
     "crop": "23% 89%",
     "price": 68000,
@@ -413,7 +417,7 @@ export const CATALOG: Product[] = [
   {
     "id": "AB-2310",
     "name": "Floating oak vanity, 120 cm double",
-    "cat": "Vanity units",
+    "cat": "Bathroom cabinets",
     "cimg": "/img/look-black.jpg",
     "crop": "68% 72%",
     "price": 96000,
@@ -434,7 +438,7 @@ export const CATALOG: Product[] = [
   {
     "id": "AB-6510",
     "name": "Matt black towel rail, 60 cm",
-    "cat": "Accessories",
+    "cat": "Towel racks",
     "cimg": "/img/look-black.jpg",
     "crop": "36% 38.5%",
     "price": 2900,
@@ -459,7 +463,7 @@ export const CATALOG: Product[] = [
   {
     "id": "AB-9120",
     "name": "Freestanding bath, 170 cm",
-    "cat": "Baths",
+    "cat": "Bathtubs",
     "cimg": "/img/look-copper.jpg",
     "crop": "66% 66%",
     "price": 145000,
@@ -480,7 +484,7 @@ export const CATALOG: Product[] = [
   {
     "id": "AB-4500",
     "name": "Stainless steel kitchen sink, 60 × 45 cm",
-    "cat": "Kitchen",
+    "cat": "Stainless steel sinks",
     "cimg": "/img/look-kitchen.jpg",
     "crop": "46% 55%",
     "price": 18500,
@@ -502,7 +506,7 @@ export const CATALOG: Product[] = [
     "id": "AP-T300",
     "pt": "tanks",
     "name": "Triple-layer water tank, 300 gal",
-    "cat": "Water Tanks",
+    "cat": "Water tanks",
     "img": "/img/tank.jpg",
     "pos": "62% 40%",
     "price": 21500,
@@ -532,7 +536,7 @@ export const CATALOG: Product[] = [
     "id": "AP-T500",
     "pt": "tanks",
     "name": "Triple-layer water tank, 500 gal",
-    "cat": "Water Tanks",
+    "cat": "Water tanks",
     "img": "/img/tank.jpg",
     "pos": "78% 40%",
     "alt": "/img/plastic-tanks.jpg",
@@ -564,7 +568,7 @@ export const CATALOG: Product[] = [
     "id": "AP-T1000",
     "pt": "tanks",
     "name": "Four-layer water tank, 1000 gal",
-    "cat": "Water Tanks",
+    "cat": "Water tanks",
     "img": "/img/plastic-tanks.jpg",
     "pos": "18% 45%",
     "price": 61000,
@@ -595,7 +599,7 @@ export const CATALOG: Product[] = [
     "id": "AP-T1500",
     "pt": "tanks",
     "name": "Four-layer water tank, 1500 gal",
-    "cat": "Water Tanks",
+    "cat": "Water tanks",
     "img": "/img/plastic-tanks.jpg",
     "pos": "70% 45%",
     "price": 88000,
@@ -625,7 +629,7 @@ export const CATALOG: Product[] = [
     "id": "AP-2040",
     "pt": "pipes",
     "name": "uPVC pressure pipe 4″, 13 ft",
-    "cat": "Pipes",
+    "cat": "UPVC pipes",
     "img": "/img/pipes-grey.jpg",
     "pos": "50% 50%",
     "alt": "/img/pipes-wall.jpg",
@@ -654,7 +658,7 @@ export const CATALOG: Product[] = [
     "id": "AP-2020",
     "pt": "pipes",
     "name": "PPR hot & cold pipe ½″, 4 m",
-    "cat": "Pipes",
+    "cat": "PPRC pipes",
     "img": "/img/pipes-wall.jpg",
     "pos": "40% 50%",
     "price": 420,
@@ -684,7 +688,7 @@ export const CATALOG: Product[] = [
     "id": "AP-2110",
     "pt": "pipes",
     "name": "HDPE water pipe 2″, 6 m",
-    "cat": "Pipes",
+    "cat": "HDPE pipes",
     "img": "/img/pipes-hdpe.jpg",
     "pos": "50% 50%",
     "price": 2400,
@@ -712,7 +716,7 @@ export const CATALOG: Product[] = [
     "id": "AP-2200",
     "pt": "pipes",
     "name": "Corrugated drain pipe 6″, 6 m",
-    "cat": "Pipes",
+    "cat": "Waste pipes",
     "img": "/img/pipes-red.jpg",
     "pos": "50% 50%",
     "price": 3600,
@@ -740,7 +744,7 @@ export const CATALOG: Product[] = [
     "id": "AP-3100",
     "pt": "home",
     "name": "Heavy-duty plastic stool",
-    "cat": "Household",
+    "cat": "Stools",
     "img": "/img/stool.jpg",
     "pos": "50% 55%",
     "alt": "/img/stools.jpg",
@@ -771,7 +775,7 @@ export const CATALOG: Product[] = [
     "id": "AP-3200",
     "pt": "home",
     "name": "Bathroom bucket 20 L with mug",
-    "cat": "Household",
+    "cat": "Buckets",
     "img": "/img/bucket.jpg",
     "pos": "50% 50%",
     "price": 550,
@@ -800,7 +804,7 @@ export const CATALOG: Product[] = [
     "id": "AP-3300",
     "pt": "home",
     "name": "Stackable utility crate",
-    "cat": "Household",
+    "cat": "Storage crates",
     "img": "/img/crates.jpg",
     "pos": "30% 50%",
     "price": 1200,
@@ -833,8 +837,12 @@ export const BY: Record<string, Product> = Object.fromEntries(CATALOG.map((p) =>
 export const BEST = ["AB-1204", "AB-5102", "AB-3310", "AB-6120"].map((id) => BY[id]);
 
 /** Plastic range tabs on the homepage. */
-export const PT: Record<"all" | "tanks" | "pipes" | "home", string[]> = {
+export const PT: Record<"all" | "taps" | "tanks" | "pipes" | "home", string[]> = {
+  "taps": ["AP-4101", "AP-4103", "AP-4104", "AP-4105", "AP-4102", "AP-4106", "AP-4107", "AP-4108"],
   "all": [
+    "AP-4101",
+    "AP-4104",
+    "AP-4103",
     "AP-T500",
     "AP-T1000",
     "AP-2040",
@@ -857,6 +865,7 @@ export const PT: Record<"all" | "tanks" | "pipes" | "home", string[]> = {
     "AP-2200"
   ],
   "home": [
+    "AP-4108",
     "AP-3100",
     "AP-3200",
     "AP-3300"

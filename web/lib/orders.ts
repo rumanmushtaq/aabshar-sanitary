@@ -91,7 +91,8 @@ export async function placeOrder(input: OrderInput, dealer: DealerRow | null): P
       const ids = [...new Set(input.lines.map((l) => l.id))].sort();
       const rows = await tx.select().from(schema.products).where(inArray(schema.products.id, ids)).orderBy(asc(schema.products.id)).for("update");
       const by: ById = {};
-      for (const r of rows) if (r.active) by[r.id] = toProduct(r);
+      // Dealer-only products can only be ordered with a dealer session.
+      for (const r of rows) if (r.active && (!r.dealerOnly || dealer)) by[r.id] = toProduct(r);
 
       const lines: CartLine[] = [];
       const want = new Map<string, number>();

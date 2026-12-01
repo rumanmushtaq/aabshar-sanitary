@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
+import { deptOf, slugOf } from "@/lib/taxonomy";
 import { notFound } from "next/navigation";
 import { FIN, LOOKS } from "@/lib/data";
 import { hasLang } from "@/lib/i18n/config";
@@ -43,6 +44,7 @@ export default async function ProductPage({ params }: Props) {
   if (!p) notFound();
   const t = getT(lang);
   const txt = productText(p, lang);
+  const dept = deptOf(p.cat);
   const word = finWord(p);
   const wty = p.wty ?? "10-year warranty";
   const looks = looksWith(p);
@@ -78,10 +80,17 @@ export default async function ProductPage({ params }: Props) {
     <div className="col gut pv">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
 
+      {/* Home / department / category / product */}
       <nav className="crumbs" aria-label={t("Breadcrumb")}>
         <Link href={href("/", lang)}>{t("Home")}</Link>
         <span aria-hidden="true">/</span>
-        <Link href={href(p.id.startsWith("AP-") ? "/#plastic" : "/#shop", lang)}>{t(p.cat)}</Link>
+        {dept && (
+          <>
+            <Link href={href("/shop?d=" + dept.slug, lang)}>{t(dept.name)}</Link>
+            <span aria-hidden="true">/</span>
+          </>
+        )}
+        <Link href={href(dept ? `/shop?d=${dept.slug}&cat=${slugOf(p.cat)}` : "/shop", lang)}>{t(p.cat)}</Link>
         <span aria-hidden="true">/</span>
         <span aria-current="page">{txt.name}</span>
       </nav>

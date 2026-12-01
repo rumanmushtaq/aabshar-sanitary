@@ -1,6 +1,7 @@
 import { sql } from "drizzle-orm";
 import {
   boolean,
+  customType,
   date,
   integer,
   pgEnum,
@@ -13,6 +14,9 @@ import {
 } from "drizzle-orm/pg-core";
 
 /* All money is whole rupees (integer). */
+
+/** Postgres bytea as a Node Buffer. */
+const bytea = customType<{ data: Buffer; driverData: Buffer }>({ dataType: () => "bytea" });
 
 export const orderStatus = pgEnum("order_status", ["confirmed", "packed", "shipped", "delivered", "cancelled"]);
 export const orderKind = pgEnum("order_kind", ["retail", "dealer"]);
@@ -48,7 +52,21 @@ export const products = pgTable("products", {
   stock: integer("stock").notNull().default(0),
   active: boolean("active").notNull().default(true),
   sort: integer("sort").notNull().default(0),
+  /** Only signed-in dealers see and order it. */
+  dealerOnly: boolean("dealer_only").notNull().default(false),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/** Photos uploaded in admin, served from /api/img/[id]. WebP, at most 1600px on the long side. */
+export const images = pgTable("images", {
+  id: text("id").primaryKey(), // random, url-safe
+  data: bytea("data").notNull(),
+  mime: text("mime").notNull(),
+  width: integer("width").notNull(),
+  height: integer("height").notNull(),
+  bytes: integer("bytes").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
 /** Delivery days and fee per city. */

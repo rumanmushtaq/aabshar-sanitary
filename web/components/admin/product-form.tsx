@@ -1,6 +1,7 @@
 "use client";
 
 import { useSsrForm } from "./use-ssr-form";
+import { uploadImage } from "@/lib/actions/admin/images";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useForm, useWatch } from "react-hook-form";
@@ -14,7 +15,7 @@ import { Field, Msg } from "./bits";
 const EMPTY: ProductInput = {
   id: "", name: "", nameUr: "", cat: "", sub: "", subUr: "", price: 0, was: 0, carton: 1, slabs: [0, 0, 0],
   flag: "", sale: false, fins: [], specs: "", specsUr: "", pt: "", pack: "", wty: "", tags: "",
-  img: "", alt: "", cimg: "", pos: "", crop: "", stock: 0, active: true, sort: 0,
+  img: "", alt: "", cimg: "", pos: "", crop: "", stock: 0, active: true, dealerOnly: false, sort: 0,
 };
 
 const NUM = { valueAsNumber: true } as const;
@@ -22,7 +23,7 @@ const NUM = { valueAsNumber: true } as const;
 export function ProductForm({ mode, values, cats, images }: { mode: "create" | "edit"; values?: ProductInput; cats: string[]; images: string[] }) {
   const router = useRouter();
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
-  const { register, handleSubmit, control, formState: { errors, isSubmitting, isDirty }, reset } = useSsrForm<ProductInput>({
+  const { register, handleSubmit, control, setValue, formState: { errors, isSubmitting, isDirty }, reset } = useSsrForm<ProductInput>({
     resolver: zodResolver(productSchema),
     defaultValues: values ?? EMPTY,
   });
@@ -42,11 +43,34 @@ export function ProductForm({ mode, values, cats, images }: { mode: "create" | "
     () => setMsg({ ok: false, text: "Some fields need attention. See the red notes below." }),
   );
 
+  // Photos uploaded in this visit go to the top of the lists.
+  const [uploaded, setUploaded] = useState<string[]>([]);
+  const [busy, setBusy] = useState<"" | "img" | "alt">("");
+  const upload = async (field: "img" | "alt", file: File | undefined) => {
+    if (!file) return;
+    setBusy(field);
+    setMsg(null);
+    try {
+      const fd = new FormData();
+      fd.append("file", await shrink(file), "photo.jpg");
+      const r = await uploadImage(fd);
+      if (!r.ok) return setMsg({ ok: false, text: r.error });
+      setUploaded((u) => [r.url, ...u]);
+      setValue(field, r.url, { shouldDirty: true });
+      setMsg({ ok: true, text: "Photo uploaded. Save the product to use it." });
+    } catch {
+      setMsg({ ok: false, text: "Upload failed. Check the connection and try again." });
+    } finally {
+      setBusy("");
+    }
+  };
+
   const e = errors;
+  const label = (f: string) => (f.startsWith("/api/img/") ? "Uploaded · " + f.slice(9) : f.replace("/img/", ""));
   const imgOptions = (
     <>
       <option value="">None</option>
-      {images.map((f) => <option key={f} value={f}>{f.replace("/img/", "")}</option>)}
+      {[...uploaded, ...images.filter((f) => !uploaded.includes(f))].map((f) => <option key={f} value={f}>{label(f)}</option>)}
     </>
   );
 
@@ -148,21 +172,32 @@ export function ProductForm({ mode, values, cats, images }: { mode: "create" | "
                 <Field label="Stock (pieces)" error={e.stock?.message}><input className="in" type="number" inputMode="numeric" {...register("stock", NUM)} /></Field>
                 <Field label="Plastic tab" error={e.pt?.message}>
                   <select className="in" {...register("pt")}>
-                    <option value="">Not plastic</option><option value="tanks">Tanks</option><option value="pipes">Pipes</option><option value="home">Home</option>
+                    <option value="">Not plastic</option><option value="taps">Taps</option><option value="tanks">Tanks</option><option value="pipes">Pipes</option><option value="home">Home</option>
                   </select>
                 </Field>
                 <Field label="Sort order" hint="Lower shows first" error={e.sort?.message}><input className="in" type="number" inputMode="numeric" {...register("sort", NUM)} /></Field>
               </div>
               <label className="chk"><input type="checkbox" {...register("active")} />Active (shown in the shop)</label>
+              <label className="chk"><input type="checkbox" {...register("dealerOnly")} />Dealers only (hidden from home shoppers; signed-in dealers see and order it)</label>
             </div>
           </fieldset>
 
           <fieldset className="fs">
-            <legend>Photos (from public/img)</legend>
+            <legend>Photos</legend>
             <div className="f">
-              <Field label="Photo" error={e.img?.message}><select className="in" {...register("img")}>{imgOptions}</select></Field>
+              <Field label="Photo" hint="Upload from your phone or computer, or pick one already on the site" error={e.img?.message}>
+                <div className="inline" style={{ gap: 8 }}>
+                  <select className="in" style={{ flex: 1, minWidth: 0 }} {...register("img")}>{imgOptions}</select>
+                  <UploadButton busy={busy === "img"} onFile={(f) => upload("img", f)} />
+                </div>
+              </Field>
               <div className="fg g2">
-                <Field label="Hover photo" error={e.alt?.message}><select className="in" {...register("alt")}>{imgOptions}</select></Field>
+                <Field label="Hover photo" error={e.alt?.message}>
+                  <div className="inline" style={{ gap: 8 }}>
+                    <select className="in" style={{ flex: 1, minWidth: 0 }} {...register("alt")}>{imgOptions}</select>
+                    <UploadButton busy={busy === "alt"} onFile={(f) => upload("alt", f)} />
+                  </div>
+                </Field>
                 <Field label="Photo position" hint="CSS, e.g. 50% 30%" error={e.pos?.message}><input className="in mono" {...register("pos")} /></Field>
               </div>
               <p className="hint" style={{ margin: 0 }}>No photo? Pick a room photo and the crop point of the product in it.</p>
@@ -223,4 +258,35 @@ export function StockAdjust({ id, carton }: { id: string; carton: number }) {
       {(errors.n || msg) && <span className={msg?.ok ? "small" : "ferr"} style={msg?.ok ? { color: "var(--ok)" } : undefined}>{errors.n?.message ?? msg?.text}</span>}
     </form>
   );
+}
+
+/** File picker that looks like a button. Opens the camera roll on phones. */
+function UploadButton({ busy, onFile }: { busy: boolean; onFile: (f: File | undefined) => void }) {
+  return (
+    <label className="b" style={{ whiteSpace: "nowrap", cursor: busy ? "wait" : "pointer", opacity: busy ? 0.6 : 1 }}>
+      {busy ? "Uploading…" : "Upload"}
+      <input
+        type="file"
+        accept="image/jpeg,image/png,image/webp"
+        hidden
+        disabled={busy}
+        onChange={(e) => {
+          onFile(e.target.files?.[0]);
+          e.target.value = "";
+        }}
+      />
+    </label>
+  );
+}
+
+/** Shrinks a photo in the browser (max 2000px, JPEG) so uploads stay small on mobile data. */
+async function shrink(file: File): Promise<Blob> {
+  const bmp = await createImageBitmap(file, { imageOrientation: "from-image" });
+  const k = Math.min(1, 2000 / Math.max(bmp.width, bmp.height));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.round(bmp.width * k);
+  canvas.height = Math.round(bmp.height * k);
+  canvas.getContext("2d")!.drawImage(bmp, 0, 0, canvas.width, canvas.height);
+  bmp.close();
+  return new Promise((res, rej) => canvas.toBlob((b) => (b ? res(b) : rej(new Error("encode"))), "image/jpeg", 0.88));
 }

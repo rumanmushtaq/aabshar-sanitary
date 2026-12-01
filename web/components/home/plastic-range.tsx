@@ -8,8 +8,8 @@ import { useCatalog, useI18n } from "@/components/providers";
 import { scrollToId, useHomeHash } from "./use-home-hash";
 
 type Tab = keyof typeof PT;
-const TABS: [Tab, string][] = [["all", "All plastic"], ["tanks", "Water tanks"], ["pipes", "Pipes"], ["home", "Household"]];
-const HASH = /^#plastic-(tanks|pipes|home)$/;
+const TABS: [Tab, string][] = [["all", "All plastic"], ["taps", "Plastic taps"], ["tanks", "Water tanks"], ["pipes", "Pipes"], ["home", "Household"]];
+const HASH = /^#plastic-(taps|tanks|pipes|home)$/;
 
 /** Plastic range tabs and product rail. #plastic-tanks / -pipes / -home pick a tab and scroll here. */
 export function PlasticRange() {

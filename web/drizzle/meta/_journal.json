@@ -15,6 +15,27 @@
       "when": 1795710672684,
       "tag": "0001_product_urdu",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796106991032,
+      "tag": "0002_images_dealer_only",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796107654218,
+      "tag": "0003_plastic_taps",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796108644038,
+      "tag": "0004_catalog_departments",
+      "breakpoints": true
     }
   ]
 }

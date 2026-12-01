@@ -22,6 +22,9 @@ const dealer: Record<string, string> = {
   "Price per piece, 1–4 cartons": "فی پیس ریٹ، 1 سے 4 کارٹن",
   "Price per piece, 5–19 cartons": "فی پیس ریٹ، 5 سے 19 کارٹن",
   "Price per piece, 20+ cartons": "فی پیس ریٹ، 20 یا زیادہ کارٹن",
+  "New from the factory": "فیکٹری سے نیا مال",
+  "Just added for your shop": "آپ کی دکان کے لیے ابھی شامل",
+  "Open quick order": "فوری آرڈر کھولیں",
 };
 
 export default dealer;
