@@ -2,7 +2,7 @@
 
 import { useSsrForm } from "./use-ssr-form";
 import { uploadImage } from "@/lib/actions/admin/images";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -46,6 +46,16 @@ export function ProductForm({ mode, values, cats, images }: { mode: "create" | "
   // Photos uploaded in this visit go to the top of the lists.
   const [uploaded, setUploaded] = useState<string[]>([]);
   const [busy, setBusy] = useState<"" | "img" | "alt">("");
+  // Selected once the list has re-rendered with the new option; setting it earlier leaves the select empty.
+  const [picked, setPicked] = useState<{ field: "img" | "alt"; url: string } | null>(null);
+  useEffect(() => {
+    if (!picked) return;
+    const el = document.querySelector<HTMLSelectElement>(`select[name="${picked.field}"]`);
+    if (el) el.value = picked.url;
+    setValue(picked.field, picked.url, { shouldDirty: true });
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- one-shot hand-off after render
+    setPicked(null);
+  }, [picked, setValue]);
   const upload = async (field: "img" | "alt", file: File | undefined) => {
     if (!file) return;
     setBusy(field);
@@ -56,8 +66,7 @@ export function ProductForm({ mode, values, cats, images }: { mode: "create" | "
       const r = await uploadImage(fd);
       if (!r.ok) return setMsg({ ok: false, text: r.error });
       setUploaded((u) => [r.url, ...u]);
-      // Pick it after the list re-renders with the new option, or the select keeps the old value.
-      setTimeout(() => setValue(field, r.url, { shouldDirty: true }), 0);
+      setPicked({ field, url: r.url });
       setMsg({ ok: true, text: "Photo uploaded. Save the product to use it." });
     } catch {
       setMsg({ ok: false, text: "Upload failed. Check the connection and try again." });
