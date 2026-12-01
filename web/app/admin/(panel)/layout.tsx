@@ -12,6 +12,7 @@ export default async function PanelLayout({ children }: { children: React.ReactN
     ["/admin", "Dashboard"],
     ["/admin/orders", "Orders"],
     ["/admin/products", "Products"],
+    ["/admin/categories", "Categories"],
     ["/admin/dealers", "Dealers"],
     ["/admin/subscribers", "Subscribers"],
     "sep",

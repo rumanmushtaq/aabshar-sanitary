@@ -5,7 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { FIN, type FinishId, type Product } from "@/lib/data";
 import { packOf, slabLabels } from "@/lib/pricing";
-import { useI18n, useShop } from "@/components/providers";
+import { useCatalog, useI18n, useShop } from "@/components/providers";
 import { productText } from "@/lib/i18n";
 import { Pic } from "./pic";
 import { LOW_STOCK, soldOut } from "./catalog";
@@ -26,6 +26,7 @@ const TickIcon = () => (
 export function ProductCard({ p }: { p: Product }) {
   const { t, rs, href, lang } = useI18n();
   const { addItem, quickView } = useShop();
+  const { tn } = useCatalog();
   const txt = productText(p, lang);
   const out = soldOut(p);
   const low = !out && p.stock != null && p.stock < LOW_STOCK;
@@ -106,7 +107,7 @@ export function ProductCard({ p }: { p: Product }) {
 
       <div className="pc-body">
         <div className="pc-kicker">
-          <span>{t(p.cat)}</span>
+          <span>{tn(p.cat)}</span>
           <span className="mono" dir="ltr">{p.id}</span>
         </div>
         <h3 className="pc-name"><To p={p} link={link} onQuick={quickView}>{txt.name}</To></h3>

@@ -1,4 +1,4 @@
-// Urdu for departments and categories (lib/taxonomy.ts), plus words used by the catalogue products.
+// Urdu for the starting departments and categories (seeded into the database; admin can override), plus words used by the catalogue products.
 const catalog: Record<string, string> = {
   "Bathroom Fittings": "باتھ روم فٹنگز",
   "Taps & Faucets": "ٹونٹیاں اور مکسر",

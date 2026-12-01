@@ -16,7 +16,7 @@ const SHOP_COLS = "1fr 1.4fr 1.2fr 1fr .5fr 150px";
 const PROMO_COLS = "1.2fr .6fr .8fr 1.1fr 150px";
 
 /** Shared submit handling: shows the error, or "Saved" briefly; clears the add row on success. */
-function useRowSubmit<T>(run: (v: T) => Promise<ActionResult>, after: (v: T) => void) {
+export function useRowSubmit<T>(run: (v: T) => Promise<ActionResult>, after: (v: T) => void) {
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const onValid = async (v: T) => {
     setMsg(null);
@@ -29,7 +29,7 @@ function useRowSubmit<T>(run: (v: T) => Promise<ActionResult>, after: (v: T) => 
   return { msg, onValid };
 }
 
-function Head({ cols, labels }: { cols: string; labels: string[] }) {
+export function Head({ cols, labels }: { cols: string; labels: string[] }) {
   return (
     <div className="erow head" style={{ "--cols": cols } as React.CSSProperties} aria-hidden="true">
       {labels.map((l, i) => <span key={i}>{l}</span>)}
@@ -41,11 +41,11 @@ export const RateHead = () => <Head cols={RATE_COLS} labels={["City", "Days", "F
 export const ShopHead = () => <Head cols={SHOP_COLS} labels={["City", "Shop", "Area", "Phone", "Sort", ""]} />;
 export const PromoHead = () => <Head cols={PROMO_COLS} labels={["Code", "% off", "Status", "Expires", ""]} />;
 
-function Cell({ label, children }: { label: string; children: React.ReactNode }) {
+export function Cell({ label, children }: { label: string; children: React.ReactNode }) {
   return <label className="ec"><span className="ml">{label}</span>{children}</label>;
 }
 
-function RowMsg({ msg, errors }: { msg: { ok: boolean; text: string } | null; errors: Record<string, { message?: string } | undefined> }) {
+export function RowMsg({ msg, errors }: { msg: { ok: boolean; text: string } | null; errors: Record<string, { message?: string } | undefined> }) {
   const first = Object.values(errors).find((e) => e?.message)?.message;
   const text = first ?? msg?.text;
   if (!text) return null;

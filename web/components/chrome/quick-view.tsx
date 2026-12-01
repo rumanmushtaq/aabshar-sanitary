@@ -15,7 +15,7 @@ import { CloseIcon } from "@/components/icons";
 export function QuickView({ id, onClose, onLeave }: { id: string; onClose: () => void; onLeave: () => void }) {
   const { t, rs, href, lang } = useI18n();
   const { mode, addItem, openOverlay } = useShop();
-  const { BY } = useCatalog();
+  const { BY, tn } = useCatalog();
   const p = BY[id];
   const txt = productText(p, lang);
   const out = soldOut(p);
@@ -53,7 +53,7 @@ export function QuickView({ id, onClose, onLeave }: { id: string; onClose: () =>
       </div>
       <div className="qvinfo">
         <button className="x" type="button" aria-label={t("Close")} onClick={onClose}><CloseIcon /></button>
-        <span className="eyebrow" style={{ color: "var(--brass-text)" }}>{t(p.cat)} · {p.id}</span>
+        <span className="eyebrow" style={{ color: "var(--brass-text)" }}>{tn(p.cat)} · {p.id}</span>
         <h2 id="qv-title">{txt.name}</h2>
         {price}
         {fin && (

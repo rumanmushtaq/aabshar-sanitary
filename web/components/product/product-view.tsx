@@ -45,7 +45,7 @@ function GImg({ g, className, sizes, preload }: { g: GalleryImg; className?: str
  * children (perks and accordion) are rendered by the server at the end of the info column.
  */
 export function ProductView({ id, children }: { id: string; children?: React.ReactNode }) {
-  const { BY, ship } = useCatalog();
+  const { BY, ship, tn } = useCatalog();
   const p = BY[id];
   const { t, rs, href, dateStr, lang } = useI18n();
   const txt = productText(p, lang);
@@ -136,7 +136,7 @@ export function ProductView({ id, children }: { id: string; children?: React.Rea
 
         <div className="pinfo">
           <span className="eyebrow" style={{ color: "var(--brass-text)" }}>
-            {t(p.cat)} · <span className="sku-t">{p.id}</span>
+            {tn(p.cat)} · <span className="sku-t">{p.id}</span>
           </span>
           <h1 className="display ph1">{txt.name}</h1>
           <p className="psub">{txt.sub ?? txt.specs[0]}</p>

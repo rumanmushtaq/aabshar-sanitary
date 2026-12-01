@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { getProductRow, listCategories, listImages, requireStaff } from "@/lib/admin-data";
+import { getProductRow, listImages, requireStaff } from "@/lib/admin-data";
+import { getTaxonomy } from "@/lib/store";
 import { PageHead } from "@/components/admin/bits";
 import { ProductForm } from "@/components/admin/product-form";
 import type { ProductInput } from "@/lib/actions/admin/schemas";
@@ -17,7 +18,7 @@ export default async function EditProductPage({ params }: { params: Promise<{ id
     notFound();
   }
   id = id.slice(0, 20);
-  const [p, cats, images] = await Promise.all([getProductRow(id), listCategories(), listImages()]);
+  const [p, tax, images] = await Promise.all([getProductRow(id), getTaxonomy(), listImages()]);
   if (!p) notFound();
   const values: ProductInput = {
     id: p.id, name: p.name, nameUr: p.nameUr ?? "", cat: p.cat, sub: p.sub ?? "", subUr: p.subUr ?? "",
@@ -32,7 +33,7 @@ export default async function EditProductPage({ params }: { params: Promise<{ id
       <PageHead crumb={["Products", "/admin/products"]} title={p.name} sub={<><span className="mono">{p.id}</span> · last changed {dayTime(p.updatedAt)}</>}>
         <a className="b" href={`/en/p/${encodeURIComponent(p.id)}`} target="_blank" rel="noopener">View in shop</a>
       </PageHead>
-      <ProductForm mode="edit" cats={cats} images={images} values={values} />
+      <ProductForm mode="edit" depts={tax.depts} images={images} values={values} />
     </>
   );
 }

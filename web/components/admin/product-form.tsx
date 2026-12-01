@@ -1,7 +1,6 @@
 "use client";
 
 import { useSsrForm } from "./use-ssr-form";
-import { uploadImage } from "@/lib/actions/admin/images";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useForm, useWatch } from "react-hook-form";
@@ -11,6 +10,9 @@ import { adjustStock, saveProduct } from "@/lib/actions/admin/products";
 import { FIN_IDS, productSchema, type ProductInput } from "@/lib/actions/admin/schemas";
 import { FIN } from "@/lib/data";
 import { Field, Msg } from "./bits";
+import { photoLabel, uploadPhoto } from "./photo";
+import Link from "next/link";
+import type { Dept } from "@/lib/taxonomy";
 
 const EMPTY: ProductInput = {
   id: "", name: "", nameUr: "", cat: "", sub: "", subUr: "", price: 0, was: 0, carton: 1, slabs: [0, 0, 0],
@@ -20,12 +22,13 @@ const EMPTY: ProductInput = {
 
 const NUM = { valueAsNumber: true } as const;
 
-export function ProductForm({ mode, values, cats, images }: { mode: "create" | "edit"; values?: ProductInput; cats: string[]; images: string[] }) {
+/** Add / edit product. `depts` fills the category list; `cat` preselects one when adding (from /admin/categories). */
+export function ProductForm({ mode, values, depts, images, cat = "" }: { mode: "create" | "edit"; values?: ProductInput; depts: Dept[]; images: string[]; cat?: string }) {
   const router = useRouter();
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const { register, handleSubmit, control, setValue, formState: { errors, isSubmitting, isDirty }, reset } = useSsrForm<ProductInput>({
     resolver: zodResolver(productSchema),
-    defaultValues: values ?? EMPTY,
+    defaultValues: values ?? { ...EMPTY, cat },
   });
   const [img, alt, cimg, crop] = useWatch({ control, name: ["img", "alt", "cimg", "crop"] });
 
@@ -61,9 +64,7 @@ export function ProductForm({ mode, values, cats, images }: { mode: "create" | "
     setBusy(field);
     setMsg(null);
     try {
-      const fd = new FormData();
-      fd.append("file", await shrink(file), "photo.jpg");
-      const r = await uploadImage(fd);
+      const r = await uploadPhoto(file);
       if (!r.ok) return setMsg({ ok: false, text: r.error });
       setUploaded((u) => [r.url, ...u]);
       setPicked({ field, url: r.url });
@@ -76,11 +77,13 @@ export function ProductForm({ mode, values, cats, images }: { mode: "create" | "
   };
 
   const e = errors;
-  const label = (f: string) => (f.startsWith("/api/img/") ? "Uploaded · " + f.slice(9) : f.replace("/img/", ""));
+  // A saved category no department lists stays selectable, so the form shows it.
+  const saved = values?.cat ?? "";
+  const orphan = saved && !depts.some((d) => d.cats.includes(saved)) ? saved : "";
   const imgOptions = (
     <>
       <option value="">None</option>
-      {[...uploaded, ...images.filter((f) => !uploaded.includes(f))].map((f) => <option key={f} value={f}>{label(f)}</option>)}
+      {[...uploaded, ...images.filter((f) => !uploaded.includes(f))].map((f) => <option key={f} value={f}>{photoLabel(f)}</option>)}
     </>
   );
 
@@ -96,14 +99,21 @@ export function ProductForm({ mode, values, cats, images }: { mode: "create" | "
                 <Field label="SKU" hint={mode === "edit" ? "Cannot change" : "e.g. AB-1204"} error={e.id?.message}>
                   <input className="in mono" readOnly={mode === "edit"} aria-invalid={!!e.id} {...register("id")} />
                 </Field>
-                <Field label="Category" error={e.cat?.message}>
-                  <input className="in" list="adm-cats" aria-invalid={!!e.cat} {...register("cat")} />
+                <Field label="Category" hint={<Link href="/admin/categories">New category…</Link>} error={e.cat?.message}>
+                  <select className="in" aria-invalid={!!e.cat} {...register("cat")}>
+                    <option value="">Pick a category</option>
+                    {orphan && <option value={orphan}>{orphan} (in no department)</option>}
+                    {depts.map((d) => (
+                      <optgroup key={d.slug} label={d.name}>
+                        {d.cats.map((c) => <option key={c} value={c}>{c}</option>)}
+                      </optgroup>
+                    ))}
+                  </select>
                 </Field>
                 <Field label="Badge" hint="e.g. New, Top seller" error={e.flag?.message}>
                   <input className="in" {...register("flag")} />
                 </Field>
               </div>
-              <datalist id="adm-cats">{cats.map((c) => <option key={c} value={c} />)}</datalist>
               <Field label="Name (English)" error={e.name?.message}>
                 <input className="in" aria-invalid={!!e.name} {...register("name")} />
               </Field>
@@ -287,16 +297,4 @@ function UploadButton({ busy, onFile }: { busy: boolean; onFile: (f: File | unde
       />
     </label>
   );
-}
-
-/** Shrinks a photo in the browser (max 2000px, JPEG) so uploads stay small on mobile data. */
-async function shrink(file: File): Promise<Blob> {
-  const bmp = await createImageBitmap(file, { imageOrientation: "from-image" });
-  const k = Math.min(1, 2000 / Math.max(bmp.width, bmp.height));
-  const canvas = document.createElement("canvas");
-  canvas.width = Math.round(bmp.width * k);
-  canvas.height = Math.round(bmp.height * k);
-  canvas.getContext("2d")!.drawImage(bmp, 0, 0, canvas.width, canvas.height);
-  bmp.close();
-  return new Promise((res, rej) => canvas.toBlob((b) => (b ? res(b) : rej(new Error("encode"))), "image/jpeg", 0.88));
 }

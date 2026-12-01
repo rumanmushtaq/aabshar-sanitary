@@ -222,3 +222,15 @@ fieldset.fs.ur-box{background:#fcfaf5;border-color:#ead9bd}
   .erow .ml{display:block}
   .erow .ops{grid-column:1/-1;justify-content:flex-start}
 }
+
+/* Categories screen */
+.thumb.lg{width:56px;height:42px;border-radius:6px}
+.erow.dept-row{background:#f7f4ee;border-bottom:1px solid var(--line)}
+.erow.dept-row.add{background:#fcfaf5}
+.erow .inline .in{flex:1;min-width:0}
+.b.upl{cursor:pointer}
+.dept-card + .dept-card{margin-top:14px}
+@media (max-width:760px){.erow.dept-row .thumb.lg{grid-column:1/-1;width:100%;height:120px}}
+.jump{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}
+.jump .muted{font-weight:500}
+.dept-card{scroll-margin-top:16px}

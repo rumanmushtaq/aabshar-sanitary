@@ -2,6 +2,7 @@
 // Not a "use server" file: it exports values, so both sides can import it.
 import { z } from "zod";
 import { FIN, type FinishId } from "@/lib/data";
+import { slugOf } from "@/lib/taxonomy";
 
 export type ActionResult = { ok: true; msg?: string; id?: string | number } | { ok: false; error: string };
 
@@ -99,6 +100,28 @@ export const productSchema = z
     message: "Slab prices should go down as cartons go up",
   });
 export type ProductInput = z.input<typeof productSchema>;
+
+/* ---------- departments and categories ---------- */
+
+const named = (max: number, label: string) => req(max, label).refine((s) => slugOf(s) !== "", `${label}: use some letters or digits`);
+
+export const deptSchema = z.object({
+  slug: z.string().max(60), // empty when adding; fixed after that so shop links keep working
+  name: named(60, "Department name"),
+  nameUr: text(80, "Urdu name"),
+  img: z.string().trim().min(1, "Pick or upload a photo").max(200),
+  sort: int(-10_000, 10_000, "Sort"),
+});
+export type DeptInput = z.input<typeof deptSchema>;
+
+export const categorySchema = z.object({
+  id: z.number().int().min(0), // 0 when adding
+  dept: req(60, "Department"),
+  name: named(60, "Category name"),
+  nameUr: text(80, "Urdu name"),
+  sort: int(-10_000, 10_000, "Sort"),
+});
+export type CategoryInput = z.input<typeof categorySchema>;
 
 export const stockSchema = z.object({
   id: z.string().regex(SKU_RE),

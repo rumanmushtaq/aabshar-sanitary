@@ -5,11 +5,11 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { PHONE, PHONE_TEL } from "@/lib/contact";
-import { useI18n, useShop } from "@/components/providers";
+import { useCatalog, useI18n, useShop } from "@/components/providers";
 import { LANGS, LANG_COOKIE, LOCALES, type Lang } from "@/lib/i18n/config";
 import { BagIcon, ChevronIcon, SearchIcon } from "@/components/icons";
 import { BurgerIcon, GlobeIcon } from "./icons";
-import { DEPTS, slugOf } from "@/lib/taxonomy";
+import { slugOf } from "@/lib/taxonomy";
 import { NavLink } from "./nav-link";
 
 const TICKER = [
@@ -50,6 +50,8 @@ function HeaderWithPath() {
 function HeaderBar({ pathname }: { pathname: string | null }) {
   const { t, lang, href } = useI18n();
   const { mode, setMode, count, bump, openOverlay } = useShop();
+  const { tax, tn } = useCatalog();
+  const DEPTS = tax.depts;
   const router = useRouter();
   const isHome = pathname === "/" + lang || pathname === "/" + lang + "/";
 
@@ -223,25 +225,27 @@ function HeaderBar({ pathname }: { pathname: string | null }) {
                     {DEPTS.map((d, i) => (
                       <li key={d.slug}>
                         <NavLink to={"/shop?d=" + d.slug} className={i === md ? "on" : undefined} onMouseEnter={() => setMd(i)} onFocus={() => setMd(i)}>
-                          {t(d.name)}
+                          {tn(d.name)}
                         </NavLink>
                       </li>
                     ))}
                   </ul>
+                  {DEPTS[md] && (<>
                   <div className="m-cats">
-                    <h4>{t(DEPTS[md].name)}</h4>
+                    <h4>{tn(DEPTS[md].name)}</h4>
                     <div className="m-grid">
                       {DEPTS[md].cats.map((c) => (
-                        <NavLink key={c} to={`/shop?d=${DEPTS[md].slug}&cat=${slugOf(c)}`}>{t(c)}</NavLink>
+                        <NavLink key={c} to={`/shop?d=${DEPTS[md].slug}&cat=${slugOf(c)}`}>{tn(c)}</NavLink>
                       ))}
                     </div>
-                    <NavLink className="m-all" to={"/shop?d=" + DEPTS[md].slug}>{t("View all")} · {t(DEPTS[md].name)} →</NavLink>
+                    <NavLink className="m-all" to={"/shop?d=" + DEPTS[md].slug}>{t("View all")} · {tn(DEPTS[md].name)} →</NavLink>
                   </div>
                   <NavLink className="feature" to={"/shop?d=" + DEPTS[md].slug}>
                     <Image src={DEPTS[md].img} alt="" width={800} height={1000} sizes="320px" />
                     <span>{t("Shop by department")}</span>
-                    <b>{t(DEPTS[md].name)}</b>
+                    <b>{tn(DEPTS[md].name)}</b>
                   </NavLink>
+                  </>)}
                 </div>
               </div>
             </div>

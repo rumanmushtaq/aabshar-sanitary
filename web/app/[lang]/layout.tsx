@@ -5,7 +5,7 @@ import { LANGS, LOCALES, hasLang } from "@/lib/i18n/config";
 import { getT } from "@/lib/i18n";
 import { Providers } from "@/components/providers";
 import { Effects } from "@/components/effects";
-import { getCatalog, getShipRates } from "@/lib/store";
+import { getCatalog, getShipRates, getTaxonomy } from "@/lib/store";
 import { Footer, Header, Overlays } from "@/components/chrome";
 import "../globals.css";
 import "../effects.css";
@@ -36,11 +36,11 @@ export const viewport: Viewport = { themeColor: "#0d1117", viewportFit: "cover" 
 export default async function LangLayout({ children, params }: LayoutProps<"/[lang]">) {
   const { lang } = await params;
   if (!hasLang(lang)) notFound();
-  const [catalog, ship] = await Promise.all([getCatalog(), getShipRates()]);
+  const [catalog, ship, tax] = await Promise.all([getCatalog(), getShipRates(), getTaxonomy()]);
   return (
     <html lang={lang} dir={LANGS[lang].dir} className={[fraunces.variable, manrope.variable, jetbrains.variable, nastaliq.variable].join(" ")}>
       <body className="retail">
-        <Providers lang={lang} catalog={catalog} ship={ship}>
+        <Providers lang={lang} catalog={catalog} ship={ship} tax={tax}>
           <Header />
           <main id="top">{children}</main>
           <Footer />

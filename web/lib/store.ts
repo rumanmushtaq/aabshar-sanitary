@@ -3,9 +3,10 @@ import { and, asc, desc, eq } from "drizzle-orm";
 import { cacheLife, cacheTag } from "next/cache";
 import { db, schema } from "./db";
 import type { FinishId, Product } from "./data";
+import type { Taxonomy } from "./taxonomy";
 
 /** Cache tags. Admin actions call updateTag() with these after a change. */
-export const TAG = { catalog: "catalog", ship: "ship", shops: "shops" } as const;
+export const TAG = { catalog: "catalog", ship: "ship", shops: "shops", tax: "taxonomy" } as const;
 
 export type ShipRates = Record<string, { d: number; f: number; free: boolean }>;
 export type Shops = Record<string, { n: number; list: [string, string, string][] }>;
@@ -88,4 +89,24 @@ export async function getShops(): Promise<Shops> {
   for (const r of rows) (out[r.city] ??= { n: 0, list: [] }).list.push([r.name, r.area, r.phone]);
   for (const c of Object.values(out)) c.n = c.list.length;
   return out;
+}
+
+/** Departments with their categories, in menu order. */
+export async function getTaxonomy(): Promise<Taxonomy> {
+  "use cache";
+  cacheTag(TAG.tax);
+  cacheLife("max");
+  const [depts, cats] = await Promise.all([
+    db.select().from(schema.departments).orderBy(asc(schema.departments.sort), asc(schema.departments.name)),
+    db.select().from(schema.categories).orderBy(asc(schema.categories.sort), asc(schema.categories.name)),
+  ]);
+  const catUr: Record<string, string> = {};
+  for (const c of cats) if (c.nameUr) catUr[c.name] ??= c.nameUr;
+  return {
+    depts: depts.map((d) => ({
+      slug: d.slug, name: d.name, nameUr: orUndef(d.nameUr), img: d.img,
+      cats: cats.filter((c) => c.dept === d.slug).map((c) => c.name),
+    })),
+    catUr,
+  };
 }

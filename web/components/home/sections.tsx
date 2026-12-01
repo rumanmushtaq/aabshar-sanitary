@@ -4,10 +4,10 @@ import Link from "next/link";
 import type { Lang } from "@/lib/i18n/config";
 import { getT, href as hrefFor } from "@/lib/i18n";
 import { BEST } from "@/lib/data";
-import { getCatalog } from "@/lib/store";
+import { getCatalog, getTaxonomy } from "@/lib/store";
 import { ProductCard } from "@/components/product/product-card";
 import { pick } from "@/components/product/catalog";
-import { DEPTS } from "@/lib/taxonomy";
+import { taxName } from "@/lib/taxonomy";
 import { ArrowIcon, CardIcon, ChatIcon, LockIcon, ShieldIcon, TickIcon, TruckIcon } from "./icons";
 import { QuickOrder } from "./quick-order";
 import { TankFinder } from "./tank-finder";
@@ -292,8 +292,10 @@ export function Sets({ lang }: L) {
 export async function Departments({ lang }: L) {
   const t = getT(lang);
   const count = new Map<string, number>();
-  for (const p of await getCatalog()) count.set(p.cat, (count.get(p.cat) ?? 0) + 1);
-  const depts = DEPTS.map((d) => ({ d, n: d.cats.reduce((a, c) => a + (count.get(c) ?? 0), 0) })).filter((x) => x.n > 0);
+  const [catalog, tax] = await Promise.all([getCatalog(), getTaxonomy()]);
+  const tn = taxName(tax, lang, t);
+  for (const p of catalog) count.set(p.cat, (count.get(p.cat) ?? 0) + 1);
+  const depts = tax.depts.map((d) => ({ d, n: d.cats.reduce((a, c) => a + (count.get(c) ?? 0), 0) })).filter((x) => x.n > 0);
   return (
     <section className="band gut depts" id="departments" style={{ paddingTop: 0 }}>
       <div className="col">
@@ -309,9 +311,9 @@ export async function Departments({ lang }: L) {
             <Link key={d.slug} className="dcard-h rise" href={hrefFor("/shop?d=" + d.slug, lang)}>
               <Image src={d.img} alt="" width={800} height={600} sizes="(max-width: 760px) 100vw, (max-width: 1200px) 33vw, 25vw" />
               <span className="dch-body">
-                <b>{t(d.name)}</b>
+                <b>{tn(d.name)}</b>
                 <small><span className="mono">{n}</span> {t(n === 1 ? "product" : "products")}</small>
-                <em>{d.cats.filter((c) => count.get(c)).slice(0, 4).map((c) => t(c)).join(" · ")}</em>
+                <em>{d.cats.filter((c) => count.get(c)).slice(0, 4).map(tn).join(" · ")}</em>
               </span>
             </Link>
           ))}

@@ -27,6 +27,8 @@ export async function saveProduct(mode: "create" | "edit", input: unknown): Prom
   for (const [label, file] of [["Photo", v.img], ["Hover photo", v.alt], ["Room photo", v.cimg]] as const) {
     if (file && !images.has(file)) return { ok: false, error: `${label}: upload a photo or pick one from the list.` };
   }
+  const [known] = await db.select({ id: schema.categories.id }).from(schema.categories).where(eq(schema.categories.name, v.cat)).limit(1);
+  if (!known) return { ok: false, error: `Category “${v.cat}” is in no department. Pick one from the list, or add it under Categories first.` };
   const specsUr = lines(v.specsUr);
   const row = {
     name: v.name, nameUr: orNull(v.nameUr), cat: v.cat, sub: orNull(v.sub), subUr: orNull(v.subUr),

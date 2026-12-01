@@ -69,6 +69,24 @@ export const images = pgTable("images", {
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
+/** Shop departments (mega menu, shop sidebar, homepage). Lower sort shows first. */
+export const departments = pgTable("departments", {
+  slug: text("slug").primaryKey(), // URL ?d=, e.g. taps-faucets
+  name: text("name").notNull(),
+  nameUr: text("name_ur"),
+  img: text("img").notNull(),
+  sort: integer("sort").notNull().default(0),
+});
+
+/** Categories inside a department. A product's `cat` is a category name; one name may sit in two departments. */
+export const categories = pgTable("categories", {
+  id: serial("id").primaryKey(),
+  dept: text("dept").notNull().references(() => departments.slug, { onDelete: "restrict", onUpdate: "cascade" }),
+  name: text("name").notNull(),
+  nameUr: text("name_ur"),
+  sort: integer("sort").notNull().default(0),
+}, (t) => [uniqueIndex("categories_dept_name").on(t.dept, t.name)]);
+
 /** Delivery days and fee per city. */
 export const shipRates = pgTable("ship_rates", {
   city: text("city").primaryKey(),

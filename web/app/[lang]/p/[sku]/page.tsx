@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
-import { deptOf, slugOf } from "@/lib/taxonomy";
+import { deptOf, slugOf, taxName } from "@/lib/taxonomy";
 import { notFound } from "next/navigation";
 import { FIN, LOOKS } from "@/lib/data";
 import { hasLang } from "@/lib/i18n/config";
 import { getT, href, productText, rs } from "@/lib/i18n";
 import { finWord, lookPrice, packOf } from "@/lib/pricing";
-import { getCatalog, getProduct } from "@/lib/store";
+import { getCatalog, getProduct, getTaxonomy } from "@/lib/store";
 import { ProductCard } from "@/components/product/product-card";
 import { ProductView } from "@/components/product/product-view";
 import { lookItems, looksWith, related, soldOut } from "@/components/product/catalog";
@@ -25,8 +25,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const p = await getProduct(sku);
   if (!hasLang(lang) || !p) return {};
   const t = getT(lang);
+  const tn = taxName(await getTaxonomy(), lang, t);
   const txt = productText(p, lang);
-  const description = [t(p.cat), ...(txt.sub ? [txt.sub] : []), ...txt.specs].join(" · ");
+  const description = [tn(p.cat), ...(txt.sub ? [txt.sub] : []), ...txt.specs].join(" · ");
   return {
     title: txt.name,
     description,
@@ -43,15 +44,17 @@ export default async function ProductPage({ params }: Props) {
   const p = BY[sku];
   if (!p) notFound();
   const t = getT(lang);
+  const tax = await getTaxonomy();
+  const tn = taxName(tax, lang, t);
   const txt = productText(p, lang);
-  const dept = deptOf(p.cat);
+  const dept = deptOf(tax, p.cat);
   const word = finWord(p);
   const wty = p.wty ?? "10-year warranty";
   const looks = looksWith(p);
 
   const specRows: [string, string][] = [
     [t("SKU"), p.id],
-    [t("Category"), t(p.cat)],
+    [t("Category"), tn(p.cat)],
     ...(p.fins.length ? [[t(word === "colour" ? "Colours" : "Finishes"), t(p.fins.map((f) => FIN[f].label).join(", "))] as [string, string]] : []),
     [t(p.carton > 1 ? "Pack" : "Sold as"), t(p.carton > 1 ? `${p.carton} pcs per ${packOf(p)}` : "Single piece")],
     [t("Warranty"), t(wty)],
@@ -62,7 +65,7 @@ export default async function ProductPage({ params }: Props) {
     "@type": "Product",
     name: txt.name,
     sku: p.id,
-    category: t(p.cat),
+    category: tn(p.cat),
     description: [txt.sub, ...txt.specs].filter(Boolean).join(" · "),
     image: [p.img, p.alt].filter(Boolean),
     brand: { "@type": "Brand", name: t("Aabshar") },
@@ -86,11 +89,11 @@ export default async function ProductPage({ params }: Props) {
         <span aria-hidden="true">/</span>
         {dept && (
           <>
-            <Link href={href("/shop?d=" + dept.slug, lang)}>{t(dept.name)}</Link>
+            <Link href={href("/shop?d=" + dept.slug, lang)}>{tn(dept.name)}</Link>
             <span aria-hidden="true">/</span>
           </>
         )}
-        <Link href={href(dept ? `/shop?d=${dept.slug}&cat=${slugOf(p.cat)}` : "/shop", lang)}>{t(p.cat)}</Link>
+        <Link href={href(dept ? `/shop?d=${dept.slug}&cat=${slugOf(p.cat)}` : "/shop", lang)}>{tn(p.cat)}</Link>
         <span aria-hidden="true">/</span>
         <span aria-current="page">{txt.name}</span>
       </nav>

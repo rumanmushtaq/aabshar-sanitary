@@ -9,7 +9,7 @@ import type { Mode } from "@/lib/pricing";
 import { useCatalog, useI18n, useShop } from "@/components/providers";
 import { ProductCard } from "./product-card";
 import { BoxIcon } from "./product-icons";
-import { ALL_CATS, DEPTS, deptOf, slugOf, type Dept } from "@/lib/taxonomy";
+import { allCats, deptOf, slugOf, type Dept } from "@/lib/taxonomy";
 import "./shop.css";
 
 const SORTS = ["featured", "low", "high"] as const;
@@ -52,7 +52,7 @@ export function ShopListing() {
 export function ShopView({ dept = "", cat = "", onPick }: { dept?: string; cat?: string; onPick?: (d: string, c: string) => void }) {
   const { t } = useI18n();
   const { mode } = useShop();
-  const { catalog } = useCatalog();
+  const { catalog, tax, tn } = useCatalog();
   const { register, control } = useForm<SortForm>({ resolver: zodResolver(sortSchema), defaultValues: { sort: "featured" } });
   const sort = useWatch({ control, name: "sort" });
 
@@ -61,8 +61,9 @@ export function ShopView({ dept = "", cat = "", onPick }: { dept?: string; cat?:
   for (const p of catalog) count.set(p.cat, (count.get(p.cat) ?? 0) + 1);
   const deptCount = (d: Dept) => d.cats.reduce((a, c) => a + (count.get(c) ?? 0), 0);
 
-  const current = cat ? ALL_CATS.find((c) => slugOf(c) === cat) : undefined;
-  const D = DEPTS.find((d) => d.slug === dept) ?? (current ? deptOf(current) : undefined);
+  const depts = tax.depts.filter((d) => deptCount(d) > 0);
+  const current = cat ? allCats(tax).find((c) => slugOf(c) === cat) : undefined;
+  const D = tax.depts.find((d) => d.slug === dept) ?? (current ? deptOf(tax, current) : undefined);
   const list = catalog.filter((p) => (current ? p.cat === current : D ? D.cats.includes(p.cat) : true));
   if (sort !== "featured") list.sort((a, b) => (shown(a, mode) - shown(b, mode)) * (sort === "low" ? 1 : -1));
   const n = list.length;
@@ -75,19 +76,19 @@ export function ShopView({ dept = "", cat = "", onPick }: { dept?: string; cat?:
           <span>{t("All departments")}</span><small className="mono">{catalog.length}</small>
         </button>
         <ul className="sd-list">
-          {DEPTS.filter((d) => deptCount(d) > 0).map((d) => {
+          {depts.map((d) => {
             const open = D?.slug === d.slug;
             return (
               <li key={d.slug} className={open ? "open" : ""}>
                 <button type="button" className={"sd-dept" + (open && !current ? " on" : "")} aria-expanded={open} onClick={() => onPick?.(d.slug, "")}>
-                  <span>{t(d.name)}</span><small className="mono">{deptCount(d)}</small>
+                  <span>{tn(d.name)}</span><small className="mono">{deptCount(d)}</small>
                 </button>
                 {open && (
                   <ul className="sd-cats">
                     {d.cats.filter((c) => count.get(c)).map((c) => (
                       <li key={c}>
                         <button type="button" className={c === current ? "on" : ""} aria-current={c === current || undefined} onClick={() => onPick?.(d.slug, slugOf(c))}>
-                          <span>{t(c)}</span><small className="mono">{count.get(c)}</small>
+                          <span>{tn(c)}</span><small className="mono">{count.get(c)}</small>
                         </button>
                       </li>
                     ))}
@@ -102,10 +103,31 @@ export function ShopView({ dept = "", cat = "", onPick }: { dept?: string; cat?:
       <div className="shop-main">
         <div className="head">
           <div>
-            <span className="eyebrow">{t(current && D ? D.name : "Factory direct from Gujranwala")}</span>
-            <h1 className="display h2" style={{ marginTop: 14 }}>{t(title)}</h1>
-            <p>{n} {t(n === 1 ? "product" : "products")}</p>
+            <span className="eyebrow">{current && D ? tn(D.name) : t("Factory direct from Gujranwala")}</span>
+            <h1 className="display h2" style={{ marginTop: 14 }}>{current || D ? tn(title) : t(title)}</h1>
           </div>
+        </div>
+
+        {/* Phones: departments and categories as chip rows instead of the sidebar. */}
+        <div className="shop-chips">
+          <div className="ptabs" role="tablist" aria-label={t("Shop by department")}>
+            <button type="button" role="tab" aria-selected={!D} onClick={() => onPick?.("", "")}>{t("All")}</button>
+            {depts.map((d) => (
+              <button key={d.slug} type="button" role="tab" aria-selected={D?.slug === d.slug} onClick={() => onPick?.(d.slug, "")}>{tn(d.name)}</button>
+            ))}
+          </div>
+          {D && (
+            <div className="ptabs" role="tablist" aria-label={t("Categories")}>
+              <button type="button" role="tab" aria-selected={!current} onClick={() => onPick?.(D.slug, "")}>{t("All categories")}</button>
+              {D.cats.filter((c) => count.get(c)).map((c) => (
+                <button key={c} type="button" role="tab" aria-selected={c === current} onClick={() => onPick?.(D.slug, slugOf(c))}>{tn(c)}</button>
+              ))}
+            </div>
+          )}
+        </div>
+
+        <div className="shop-bar">
+          <p aria-live="polite"><b className="mono">{n}</b> {t(n === 1 ? "product" : "products")}</p>
           <label className="shop-sort">
             <span>{t("Sort by")}</span>
             <select {...register("sort")}>
@@ -114,26 +136,8 @@ export function ShopView({ dept = "", cat = "", onPick }: { dept?: string; cat?:
           </label>
         </div>
 
-        {/* Phones: departments and categories as chip rows instead of the sidebar. */}
-        <div className="shop-chips">
-          <div className="ptabs" role="tablist" aria-label={t("Shop by department")}>
-            <button type="button" role="tab" aria-selected={!D} onClick={() => onPick?.("", "")}>{t("All")}</button>
-            {DEPTS.filter((d) => deptCount(d) > 0).map((d) => (
-              <button key={d.slug} type="button" role="tab" aria-selected={D?.slug === d.slug} onClick={() => onPick?.(d.slug, "")}>{t(d.name)}</button>
-            ))}
-          </div>
-          {D && (
-            <div className="ptabs" role="tablist" aria-label={t("Categories")}>
-              <button type="button" role="tab" aria-selected={!current} onClick={() => onPick?.(D.slug, "")}>{t("All categories")}</button>
-              {D.cats.filter((c) => count.get(c)).map((c) => (
-                <button key={c} type="button" role="tab" aria-selected={c === current} onClick={() => onPick?.(D.slug, slugOf(c))}>{t(c)}</button>
-              ))}
-            </div>
-          )}
-        </div>
-
         {n ? (
-          <div className="rail shop-grid" role="tabpanel" aria-label={t(title)}>
+          <div className="rail shop-grid" role="tabpanel" aria-label={current || D ? tn(title) : t(title)}>
             {list.map((p) => <ProductCard key={p.id} p={p} />)}
           </div>
         ) : (

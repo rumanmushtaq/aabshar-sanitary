@@ -4,10 +4,9 @@ import { Suspense, useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { openWhatsApp } from "@/lib/contact";
-import { useI18n, useShop } from "@/components/providers";
+import { useCatalog, useI18n, useShop } from "@/components/providers";
 import { BagIcon, CloseIcon, SearchIcon, WhatsAppIcon } from "@/components/icons";
 import { GridIcon, HomeIcon } from "./icons";
-import { DEPTS } from "@/lib/taxonomy";
 import { NavLink } from "./nav-link";
 import { SearchPanel } from "./search-panel";
 import { QuickView } from "./quick-view";
@@ -30,6 +29,7 @@ const MENU: [string, string][] = [
 export function Overlays() {
   const { t } = useI18n();
   const { mode, overlay, openOverlay, closeOverlay, qvId, count, toastMsg, toastOn } = useShop();
+  const { tax, tn } = useCatalog();
 
   // Focus moves into the open dialog and back to where it was after closing.
   // A quiet close (a link inside the dialog was followed) leaves focus alone.
@@ -108,7 +108,7 @@ export function Overlays() {
         <nav className="dbody mlinks" aria-label={t("Mobile")}>
           {MENU.map(([label, to]) => <NavLink key={label} to={to} onClick={leave}>{t(label)}</NavLink>)}
           <h4>{t("Shop by department")}</h4>
-          {DEPTS.map((d) => <NavLink key={d.slug} className="sm" to={"/shop?d=" + d.slug} onClick={leave}>{t(d.name)}</NavLink>)}
+          {tax.depts.map((d) => <NavLink key={d.slug} className="sm" to={"/shop?d=" + d.slug} onClick={leave}>{tn(d.name)}</NavLink>)}
         </nav>
       </aside>
 

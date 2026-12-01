@@ -5,7 +5,8 @@ import { redirect } from "next/navigation";
 import { and, asc, count, desc, eq, ilike, inArray, lt, or, sql, type SQL } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 import { getAdmin } from "@/lib/auth";
-import { ALL_CATS } from "@/lib/taxonomy";
+import { allCats } from "@/lib/taxonomy";
+import { getTaxonomy } from "@/lib/store";
 
 const { orders, orderItems, orderEvents, products, dealers, ledger, shipRates, shops, promoCodes, subscribers, users } = schema;
 
@@ -139,10 +140,35 @@ export async function listProducts(f: ProductFilter) {
     .orderBy(asc(products.sort), asc(products.id));
 }
 
-/** Categories for the product form: the department tree first, then any others already used. */
+/** Category names for the product filter: menu order first, then any others products still use. */
 export async function listCategories(): Promise<string[]> {
-  const rows = await db.selectDistinct({ cat: products.cat }).from(products).orderBy(asc(products.cat));
-  return [...new Set([...ALL_CATS, ...rows.map((r) => r.cat)])];
+  const [tax, rows] = await Promise.all([
+    getTaxonomy(),
+    db.selectDistinct({ cat: products.cat }).from(products).orderBy(asc(products.cat)),
+  ]);
+  return [...new Set([...allCats(tax), ...rows.map((r) => r.cat)])];
+}
+
+/**
+ * Departments with their categories and how many products use each category name, for
+ * /admin/categories. `orphans` are names products use that no department lists (not in the menu).
+ */
+export async function getCategoryTree() {
+  const { departments, categories } = schema;
+  const [depts, cats, used] = await Promise.all([
+    db.select().from(departments).orderBy(asc(departments.sort), asc(departments.name)),
+    db.select().from(categories).orderBy(asc(categories.sort), asc(categories.name)),
+    db.select({ cat: products.cat, n: count() }).from(products).groupBy(products.cat),
+  ]);
+  const n = new Map(used.map((u) => [u.cat, u.n]));
+  const listed = new Set(cats.map((c) => c.name));
+  return {
+    depts: depts.map((d) => ({
+      ...d,
+      cats: cats.filter((c) => c.dept === d.slug).map((c) => ({ ...c, products: n.get(c.name) ?? 0 })),
+    })),
+    orphans: used.filter((u) => !listed.has(u.cat)).map((u) => ({ name: u.cat, products: u.n })),
+  };
 }
 
 export async function getProductRow(id: string) {

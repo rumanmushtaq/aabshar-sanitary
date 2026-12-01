@@ -36,6 +36,13 @@
       "when": 1796108644038,
       "tag": "0004_catalog_departments",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796117146260,
+      "tag": "0005_departments_categories",
+      "breakpoints": true
     }
   ]
 }

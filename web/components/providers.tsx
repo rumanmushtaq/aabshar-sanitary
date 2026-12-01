@@ -7,6 +7,7 @@ import type { FinishId, Product } from "@/lib/data";
 import { cartCount, cartSum, packOf, type ById, type CartLine, type Mode } from "@/lib/pricing";
 import type { ShipRates } from "@/lib/store";
 import { myDealerProducts } from "@/lib/actions/catalog";
+import { taxName, type Taxonomy } from "@/lib/taxonomy";
 
 /* ---------- language ---------- */
 
@@ -32,6 +33,10 @@ type Catalog = {
   catalog: Product[];
   BY: ById;
   ship: ShipRates;
+  /** Departments and categories (admin: /admin/categories). */
+  tax: Taxonomy;
+  /** Department or category name in the page language. */
+  tn: (name: string) => string;
   /** Fetches dealer-only products again, e.g. right after a dealer signs in or out. */
   refreshDealerProducts: () => Promise<void>;
 };
@@ -96,10 +101,11 @@ function save(key: string, v: unknown) {
   } catch {}
 }
 
-export function Providers({ lang, catalog, ship, children }: {
+export function Providers({ lang, catalog, ship, tax, children }: {
   lang: Lang;
   catalog: Product[];
   ship: ShipRates;
+  tax: Taxonomy;
   children: React.ReactNode;
 }) {
   // Dealer-only products come from the server only for a signed-in dealer, after the page loads.
@@ -113,8 +119,9 @@ export function Providers({ lang, catalog, ship, children }: {
   }, [refreshDealerProducts]);
   const cat = useMemo<Catalog>(() => {
     const all = extra?.length ? [...catalog, ...extra.filter((x) => !catalog.some((p) => p.id === x.id))] : catalog;
-    return { catalog: all, BY: Object.fromEntries(all.map((p) => [p.id, p])), ship, refreshDealerProducts };
-  }, [catalog, extra, ship, refreshDealerProducts]);
+    const tn = taxName(tax, lang, getT(lang));
+    return { catalog: all, BY: Object.fromEntries(all.map((p) => [p.id, p])), ship, tax, tn, refreshDealerProducts };
+  }, [catalog, extra, ship, tax, lang, refreshDealerProducts]);
   const BY = cat.BY;
 
   const i18n = useMemo<I18n>(() => {

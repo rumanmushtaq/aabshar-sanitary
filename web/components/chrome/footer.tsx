@@ -16,9 +16,9 @@ const hidden: React.CSSProperties = { position: "absolute", width: 1, height: 1,
 /** [heading, [label, path][]]; "#top" stays on the current page as in v7. */
 const COLS: [string, [string, string][]][] = [
   ["Shop", [
-    ["Taps & mixers", "/shop?cat=" + catSlug("Taps & Mixers")],
-    ["Showers", "/shop?cat=" + catSlug("Showers")],
-    ["Muslim showers", "/shop?cat=" + catSlug("Muslim Showers")],
+    ["Taps & mixers", "/shop?d=taps-faucets"],
+    ["Showers", "/shop?d=shower-items"],
+    ["Muslim showers", "/shop?d=heaters-flush&cat=" + catSlug("Muslim showers")],
     ["Water tanks & pipes", "/#plastic"],
     ["Bathroom sets", "/#sets"],
   ]],
