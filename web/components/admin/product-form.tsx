@@ -56,7 +56,8 @@ export function ProductForm({ mode, values, cats, images }: { mode: "create" | "
       const r = await uploadImage(fd);
       if (!r.ok) return setMsg({ ok: false, text: r.error });
       setUploaded((u) => [r.url, ...u]);
-      setValue(field, r.url, { shouldDirty: true });
+      // Pick it after the list re-renders with the new option, or the select keeps the old value.
+      setTimeout(() => setValue(field, r.url, { shouldDirty: true }), 0);
       setMsg({ ok: true, text: "Photo uploaded. Save the product to use it." });
     } catch {
       setMsg({ ok: false, text: "Upload failed. Check the connection and try again." });
